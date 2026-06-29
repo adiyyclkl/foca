@@ -1,0 +1,594 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    .tab-btn.active { @apply bg-slate-900 dark:bg-indigo-600 text-white shadow-[0_8px_20px_rgba(0,0,0,0.12)] dark:shadow-none border-transparent; }
+    .tab-btn:not(.active) { @apply bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700; }
+    
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+
+<div class="mb-8 animate-fade-in-down">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div>
+            <h1 class="text-3xl md:text-4xl font-black text-slate-800 dark:text-white tracking-tight leading-tight">Leader Dashboard</h1>
+            <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mt-1">Manage your team's registrations and track live performance.</p>
+        </div>
+        
+        <div class="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 px-6 py-4 rounded-3xl shadow-sm flex items-center gap-4 hover:-translate-y-1 transition duration-300">
+            {% set my_color = team_colors.get(session['team'], '#6366f1') if team_colors else '#6366f1' %}
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-inner" style="background-color: {{ my_color }};">
+                {{ session['team'] }}
+            </div>
+            <div>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-0.5">Your Team</p>
+                <p class="font-black text-slate-800 dark:text-white text-lg leading-tight">{{ team_names[session['team']] }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="mb-8 flex flex-col gap-3">
+    {% for category, message in messages %}
+      <div class="px-5 py-4 rounded-2xl shadow-sm font-bold text-sm flex items-center gap-3 animate-fade-in-down border
+          {% if category == 'error' %}bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/50
+          {% elif category == 'success' %}bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50
+          {% else %}bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900/50{% endif %}">
+        <span class="text-lg">{% if category == 'error' %}⚠️{% else %}✅{% endif %}</span>
+        {{ message }}
+      </div>
+    {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 mb-8 relative overflow-hidden animate-fade-in-down">
+    <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 rounded-full blur-3xl -mt-10 -mr-10 pointer-events-none"></div>
+
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 relative z-10 gap-4">
+        <div>
+            <h3 class="font-black text-xl text-slate-800 dark:text-white flex items-center gap-3">
+                <span class="text-2xl">📊</span> Live Points Analytics
+            </h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-widest mt-1">Real-time Team Performance</p>
+        </div>
+        <button onclick="updateLeaderChart()" class="flex items-center gap-2 px-4 py-2.5 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition shadow-sm text-xs font-black uppercase tracking-widest" title="Refresh Graph">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            Sync Now
+        </button>
+    </div>
+
+    <div class="relative w-full h-[250px] md:h-[300px] z-10">
+        <canvas id="leaderScoreChart"></canvas>
+    </div>
+</div>
+
+<div class="flex overflow-x-auto no-scrollbar gap-3 mb-8 pb-2 border-b border-slate-200 dark:border-slate-800 snap-x">
+    <button onclick="openLeaderTab('registrations')" id="btn_registrations" class="tab-btn active px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start">
+        🏃 Manage Registrations
+    </button>
+    <button onclick="openLeaderTab('directory')" id="btn_directory" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start">
+        👥 Team Directory & Info
+    </button>
+    <button onclick="openLeaderTab('helpdesk')" id="btn_helpdesk" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start">
+        💬 Support & Reports
+    </button>
+</div>
+
+<div id="registrations" class="leader-tab-content block animate-fade-in-up">
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+
+        <div class="lg:col-span-1">
+            <div class="bg-white dark:bg-slate-800 p-6 border border-slate-100 dark:border-slate-700 shadow-sm rounded-3xl transition-colors duration-300 sticky top-24">
+                <h3 class="font-black text-slate-800 dark:text-white mb-5 flex items-center gap-2 text-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    Portal Status
+                </h3>
+                
+                <div class="flex items-center gap-3 mb-6 p-4 rounded-2xl border {{ 'bg-emerald-50 border-emerald-200 dark:bg-emerald-900/10 dark:border-emerald-900/30' if is_allowed else 'bg-red-50 border-red-200 dark:bg-red-900/10 dark:border-red-900/30' }}">
+                    <div class="w-3 h-3 rounded-full {{ 'bg-emerald-500 animate-pulse' if is_allowed else 'bg-red-500' }}"></div>
+                    <span class="font-black text-sm uppercase tracking-wider {{ 'text-emerald-700 dark:text-emerald-400' if is_allowed else 'text-red-700 dark:text-red-400' }}">
+                        {{ 'Editing Allowed' if is_allowed else 'Portal Locked' }}
+                    </span>
+                </div>
+                
+                <div class="space-y-3 text-xs font-medium text-slate-600 dark:text-slate-400">
+                    <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 p-3.5 rounded-xl border border-slate-100 dark:border-slate-700/50">
+                        <span class="font-bold uppercase tracking-widest text-[9px] text-slate-400">Opens</span>
+                        <span class="font-bold text-slate-800 dark:text-slate-200">{{ start.strftime('%d %b, %I:%M %p') }}</span>
+                    </div>
+                    <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 p-3.5 rounded-xl border border-slate-100 dark:border-slate-700/50">
+                        <span class="font-bold uppercase tracking-widest text-[9px] text-slate-400">Closes</span>
+                        <span class="font-bold text-slate-800 dark:text-slate-200">{{ end.strftime('%d %b, %I:%M %p') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-3 space-y-8">
+            
+            <div class="p-8 md:p-10 border-t-4 border-indigo-500 shadow-sm bg-white dark:bg-slate-800 rounded-3xl transition-colors duration-300">
+                <h3 class="text-2xl font-black text-slate-800 dark:text-white mb-2">Add Participants to Event</h3>
+                <p id="helper-text" class="text-sm text-slate-500 dark:text-slate-400 mb-8 font-medium">Select a program to enable input options.</p>
+
+                <form method="POST" class="space-y-6">
+                    <input type="hidden" name="action" value="manage_participants">
+                    
+                    <datalist id="team_members_list">
+                        {% for m in members %}
+                        <option value="{{ m.member_code }}">{{ m.name }}</option>
+                        {% endfor %}
+                    </datalist>
+
+                    <div>
+                        <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mb-2 pl-1">Select Program</label>
+                        <select name="program_code" id="program_select" onchange="toggleInputs(this)" class="p-4 border border-slate-200 dark:border-slate-700 rounded-2xl w-full bg-slate-50 dark:bg-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none transition dark:text-white font-bold text-sm shadow-inner">
+                            <option value="" disabled selected>-- Choose an Event --</option>
+                            {% for p in programs %}
+                            <option value="{{ p.code }}" data-type="{{ p.type }}">{{ p.code }} - {{ p.name }} ({{ p.type|upper }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div id="input_group_individual" class="hidden grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mb-2 pl-1">Participant 1</label>
+                            <input type="text" name="member_code_1" list="team_members_list" placeholder="Search by name or code..." class="p-4 border border-slate-200 dark:border-slate-700 rounded-2xl w-full bg-white dark:bg-slate-800 dark:text-white font-bold text-sm ind-input focus:ring-2 focus:ring-indigo-500 outline-none transition shadow-sm">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mb-2 pl-1">Participant 2 <span class="text-indigo-400">(Optional)</span></label>
+                            <input type="text" name="member_code_2" list="team_members_list" placeholder="Search by name or code..." class="p-4 border border-slate-200 dark:border-slate-700 rounded-2xl w-full bg-white dark:bg-slate-800 dark:text-white font-bold text-sm ind-input focus:ring-2 focus:ring-indigo-500 outline-none transition shadow-sm">
+                        </div>
+                    </div>
+
+                    <div id="input_group_general" class="hidden space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                            {% for i in range(1, 6) %}
+                            <div>
+                                <label class="block text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mb-2 pl-1">Member {{ i }}</label>
+                                <input type="text" name="member_code_{{ i }}" list="team_members_list" placeholder="Search..." class="p-4 border border-slate-200 dark:border-slate-700 rounded-2xl w-full bg-white dark:bg-slate-800 dark:text-white font-bold text-sm gen-input focus:ring-2 focus:ring-indigo-500 outline-none transition shadow-sm">
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full md:w-auto bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-700 text-white rounded-2xl font-black text-sm uppercase tracking-widest py-4 px-8 shadow-lg active:scale-95 transition-transform flex items-center justify-center gap-2 mx-auto md:mx-0 mt-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" /></svg>
+                        Add to Program
+                    </button>
+                </form>
+            </div>
+
+            <div class="p-8 bg-red-50 dark:bg-red-900/10 border border-red-100 dark:border-red-900/30 shadow-sm rounded-3xl">
+                <h4 class="font-black text-lg text-red-800 dark:text-red-400 mb-5 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    Remove Participant
+                </h4>
+                <form method="POST" class="flex flex-col md:flex-row gap-4 items-end">
+                    <input type="hidden" name="action" value="manage_participants">
+                    <div class="w-full md:w-1/2">
+                        <label class="block text-[10px] text-red-700/70 dark:text-red-500 font-bold uppercase tracking-widest mb-2 pl-1">From Program</label>
+                        <select name="program_code" class="p-4 border border-red-200 dark:border-red-800/50 rounded-2xl w-full bg-white dark:bg-slate-800 dark:text-white outline-none font-bold text-sm focus:ring-2 focus:ring-red-400">
+                            <option value="" disabled selected>Select Program</option>
+                            {% for p in programs %}<option value="{{ p.code }}">{{ p.code }} - {{ p.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="w-full md:w-1/3">
+                        <label class="block text-[10px] text-red-700/70 dark:text-red-500 font-bold uppercase tracking-widest mb-2 pl-1">Participant Code</label>
+                        <input type="text" name="mem_remove" list="team_members_list" placeholder="Search..." class="p-4 border border-red-200 dark:border-red-800/50 rounded-2xl w-full bg-white dark:bg-slate-800 dark:text-white outline-none font-bold text-sm focus:ring-2 focus:ring-red-400">
+                    </div>
+                    <button class="bg-red-600 hover:bg-red-700 text-white w-full md:w-auto px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition shadow-md active:scale-95">Remove</button>
+                </form>
+            </div>
+
+            <div class="p-8 bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col max-h-[700px]">
+                <h3 class="text-2xl font-black text-slate-800 dark:text-white mb-6">Current Registrations List</h3>
+                
+                <div class="flex-grow overflow-y-auto custom-scrollbar pr-2 space-y-4">
+                    {% for code, data in team_parts.items() %}
+                    <div class="bg-slate-50 dark:bg-slate-900/50 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-700 transition">
+                        <div class="font-bold text-lg text-slate-800 dark:text-slate-200 flex items-center gap-3">
+                            <span class="bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-400 px-3 py-1 rounded-lg text-sm font-black font-mono tracking-widest">{{ code }}</span>
+                            {{ data.name }}
+                        </div>
+                        <div class="mt-4 flex flex-wrap gap-2">
+                            {% for member in data.members %}
+                                <span class="inline-block bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm">
+                                    {{ member }}
+                                </span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-16 opacity-60">
+                        <div class="text-5xl mb-4">📝</div>
+                        <p class="text-slate-500 dark:text-slate-400 font-medium">No registrations added yet.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="directory" class="leader-tab-content hidden animate-fade-in-up">
+    <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col max-h-[800px]">
+        
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-5 border-b border-slate-100 dark:border-slate-700 pb-6">
+            <div>
+                <h3 class="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3">
+                    <span class="text-3xl">👥</span> Team Directory
+                </h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">Click on any student to view their assigned events & scores.</p>
+            </div>
+            
+            <div class="relative w-full sm:w-72">
+                <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                </span>
+                <input type="text" id="studentSearch" onkeyup="filterStudents()" placeholder="Search members..." class="block w-full pl-12 pr-4 py-3 border border-slate-200 dark:border-slate-600 rounded-2xl bg-slate-50 dark:bg-slate-900 text-sm font-bold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-white transition shadow-inner">
+            </div>
+        </div>
+
+        <div class="flex-grow overflow-y-auto custom-scrollbar">
+            <table class="w-full text-left text-sm border-collapse min-w-[500px]" id="studentInfoTable">
+                <thead class="bg-slate-50 dark:bg-slate-900/80 text-slate-400 text-[10px] uppercase font-black tracking-widest sticky top-0 z-10">
+                    <tr>
+                        <th class="p-5 border-b border-slate-200 dark:border-slate-700">Code</th>
+                        <th class="p-5 border-b border-slate-200 dark:border-slate-700">Student Details</th>
+                        <th class="p-5 border-b border-slate-200 dark:border-slate-700">Category</th>
+                        <th class="p-5 border-b border-slate-200 dark:border-slate-700 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                    {% for m in members %}
+                    <tr class="student-row hover:bg-slate-50 dark:hover:bg-slate-700/30 transition duration-150 cursor-pointer group" onclick="viewStudentPrograms('{{ m.member_code }}', '{{ m.name | replace("'", "\\'") | replace('"', '\\"') }}')">
+                        <td class="p-5 font-mono font-black text-indigo-600 dark:text-indigo-400 text-base">{{ m.member_code }}</td>
+                        <td class="p-5">
+                            <span class="font-bold text-slate-800 dark:text-slate-200 text-base block group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">{{ m.name }}</span>
+                            {% if m.phone %}<span class="text-[10px] font-bold text-slate-400 tracking-wider mt-1 block">📞 {{ m.phone }}</span>{% endif %}
+                        </td>
+                        <td class="p-5">
+                            {% if m.category %}
+                                <span class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-black uppercase tracking-widest border border-indigo-200 dark:border-indigo-800/50">{{ m.category }}</span>
+                            {% else %}
+                                <span class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[10px] font-black uppercase tracking-widest border border-slate-200 dark:border-slate-700">None</span>
+                            {% endif %}
+                        </td>
+                        <td class="p-5 text-right">
+                            <button class="bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 px-4 py-2 rounded-xl text-xs font-bold hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition border border-slate-200 dark:border-slate-700 group-hover:border-indigo-300 shadow-sm flex items-center justify-end gap-2 ml-auto">
+                                View Profile
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="p-12 text-center">
+                            <div class="text-4xl mb-3 opacity-50">👥</div>
+                            <p class="text-slate-500 font-medium">No students found in this team.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="helpdesk" class="leader-tab-content hidden animate-fade-in-up">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
+            <h3 class="text-2xl font-black text-slate-800 dark:text-white mb-2 flex items-center gap-3">
+                <span class="text-3xl">📢</span> Report an Issue
+            </h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mb-8 font-medium">Report rule violations by other teams (attach photo proof) or ask queries directly to the Admin Panel.</p>
+
+            <form method="POST" enctype="multipart/form-data" class="space-y-6">
+                <input type="hidden" name="action" value="submit_ticket">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 pl-1">Subject / Category</label>
+                    <select name="subject" required class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white font-bold text-sm shadow-inner cursor-pointer">
+                        <option value="Rule Violation (Penalty Request)">Rule Violation (Penalty Request)</option>
+                        <option value="Score Correction">Score Correction</option>
+                        <option value="Participant Name Error">Participant Name Error</option>
+                        <option value="Other Query">Other Query</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 pl-1">Detailed Message</label>
+                    <textarea name="message" rows="5" required placeholder="Explain the issue clearly..." class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white text-sm font-medium resize-none shadow-inner custom-scrollbar"></textarea>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 pl-1">Upload Photo Proof (Optional)</label>
+                    <input type="file" name="image" accept="image/*" class="w-full p-3 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none dark:text-white text-sm font-medium file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer">
+                </div>
+                <button type="submit" class="w-full bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-700 text-white font-black py-4 rounded-2xl transition shadow-lg active:scale-95 text-xs uppercase tracking-widest mt-2 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                    Send Report to Admin
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col h-[700px]">
+            <h3 class="text-2xl font-black text-slate-800 dark:text-white mb-6 flex items-center gap-3">
+                <span class="text-3xl">📝</span> My Reports History
+            </h3>
+            
+            <div class="flex-grow overflow-y-auto custom-scrollbar pr-2 space-y-4">
+                {% for t in my_tickets %}
+                <div class="p-6 rounded-2xl border transition hover:shadow-md
+                    {% if t.status == 'open' %}bg-orange-50/50 border-orange-200 dark:bg-orange-900/10 dark:border-orange-900/30
+                    {% else %}bg-emerald-50/50 border-emerald-200 dark:bg-emerald-900/10 dark:border-emerald-900/30{% endif %}">
+                    
+                    <div class="flex justify-between items-start mb-3 gap-4">
+                        <h4 class="font-bold text-slate-800 dark:text-white text-base">{{ t.subject }}</h4>
+                        {% if t.status == 'open' %}
+                            <span class="px-2.5 py-1 bg-orange-100 dark:bg-orange-900/40 text-orange-700 dark:text-orange-400 rounded-lg text-[10px] font-black uppercase tracking-widest border border-orange-200 dark:border-orange-800 shrink-0">Pending</span>
+                        {% else %}
+                            <span class="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200 dark:border-emerald-800 shrink-0">Resolved</span>
+                        {% endif %}
+                    </div>
+                    
+                    <p class="text-sm text-slate-600 dark:text-slate-400 font-medium leading-relaxed mb-4">{{ t.message }}</p>
+                    
+                    <div class="flex justify-between items-center border-t border-slate-200 dark:border-slate-700 pt-3">
+                        <span class="text-[10px] font-bold text-slate-400 tracking-wider">{{ t.created_at.split(' ')[0] if t.created_at else '' }}</span>
+                        
+                        {% if t.image_url %}
+                            <a href="{{ url_for('static', filename='uploads/' + t.image_url) }}" target="_blank" class="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 flex items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
+                                View Proof
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="flex flex-col items-center justify-center h-full opacity-50 py-10">
+                    <span class="text-5xl mb-4">🙌</span>
+                    <p class="text-slate-500 font-bold text-sm">You haven't submitted any reports yet.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="student_programs_modal" class="hidden fixed inset-0 bg-slate-900/60 z-[100] flex justify-center items-center p-4 backdrop-blur-md transition-opacity">
+    <div class="bg-white dark:bg-slate-800 rounded-[2rem] shadow-2xl w-full max-w-lg overflow-hidden animate-scale-up border border-slate-100 dark:border-slate-700">
+
+        <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/80 flex justify-between items-center relative overflow-hidden">
+            <h3 class="text-xl font-black text-slate-800 dark:text-white flex items-center gap-2 relative z-10">
+                📋 Participant Details
+            </h3>
+            <button onclick="closeStudentModal()" class="text-slate-400 hover:text-white hover:bg-red-500 transition-all rounded-full p-2 relative z-10">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+
+        <div id="student_programs_content" class="p-6 md:p-8 max-h-[70vh] overflow-y-auto custom-scrollbar bg-white dark:bg-slate-800">
+            </div>
+
+    </div>
+</div>
+
+<script id="team-parts-data" type="application/json">{{ team_parts | tojson | safe }}</script>
+<script id="student-scores-data" type="application/json">{{ student_scores | tojson | safe if student_scores is defined else '{}' }}</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // --- Parse Data ---
+    let teamParts = {};
+    let studentScores = {};
+    try {
+        teamParts = JSON.parse(document.getElementById('team-parts-data').textContent);
+        studentScores = JSON.parse(document.getElementById('student-scores-data').textContent);
+    } catch (e) { console.error("Error parsing JSON data: ", e); }
+
+    // --- Graph Logic ---
+    const teamNamesMap = {{ team_names | tojson | safe }};
+    let leaderChartInstance = null;
+
+    function initLeaderChart() {
+        const ctx = document.getElementById('leaderScoreChart');
+        if (!ctx) return;
+
+        const isDarkMode = document.documentElement.classList.contains('dark');
+        const textColor = isDarkMode ? '#94a3b8' : '#64748b';
+        const gridColor = isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+
+        leaderChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Total Points',
+                    data: [],
+                    backgroundColor: [
+                        '#6366f1', '#ec4899', '#06b6d4', '#f59e0b', '#8b5cf6', '#10b981'
+                    ],
+                    borderRadius: 8,
+                    borderSkipped: false,
+                    barThickness: 35
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: isDarkMode ? '#1e293b' : '#ffffff',
+                        titleColor: isDarkMode ? '#ffffff' : '#0f172a',
+                        bodyColor: isDarkMode ? '#cbd5e1' : '#64748b',
+                        borderColor: isDarkMode ? '#334155' : '#e2e8f0',
+                        borderWidth: 1,
+                        padding: 12,
+                        boxPadding: 6,
+                        usePointStyle: true
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: gridColor, drawBorder: false },
+                        ticks: { color: textColor, font: { family: "'Plus Jakarta Sans', sans-serif", weight: 'bold' } }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: textColor, font: { family: "'Plus Jakarta Sans', sans-serif", weight: 'bold' } }
+                    }
+                },
+                animation: { duration: 1500, easing: 'easeOutQuart' }
+            }
+        });
+
+        updateLeaderChart(); 
+    }
+
+    function updateLeaderChart() {
+        fetch('/api/live_scores')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success' && leaderChartInstance) {
+                    const labels = [];
+                    const scores = [];
+                    
+                    const sortedTeams = Object.entries(data.scores).sort((a, b) => b[1] - a[1]);
+
+                    sortedTeams.forEach(([team, score]) => {
+                        labels.push(teamNamesMap[team] || 'Team ' + team);
+                        scores.push(score);
+                    });
+
+                    leaderChartInstance.data.labels = labels;
+                    leaderChartInstance.data.datasets[0].data = scores;
+                    leaderChartInstance.update();
+                }
+            })
+            .catch(err => console.error('Error fetching live scores for chart:', err));
+    }
+
+    // --- UI Controls ---
+    function openLeaderTab(tabId) {
+        document.querySelectorAll('.leader-tab-content').forEach(el => {
+            el.classList.remove('block'); el.classList.add('hidden');
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        document.getElementById(tabId).classList.remove('hidden');
+        document.getElementById(tabId).classList.add('block');
+        document.getElementById('btn_' + tabId).classList.add('active');
+    }
+
+    function toggleInputs(selectElement) {
+        const type = selectElement.options[selectElement.selectedIndex].getAttribute('data-type');
+        const indGroup = document.getElementById('input_group_individual');
+        const genGroup = document.getElementById('input_group_general');
+        const helperText = document.getElementById('helper-text');
+
+        indGroup.classList.add('hidden'); genGroup.classList.add('hidden');
+        document.querySelectorAll('.ind-input').forEach(el => el.disabled = true);
+        document.querySelectorAll('.gen-input').forEach(el => el.disabled = true);
+
+        if (type === 'general') {
+            genGroup.classList.remove('hidden');
+            helperText.innerText = "General Program: Add up to 5 members.";
+            document.querySelectorAll('.gen-input').forEach(el => el.disabled = false);
+        } else {
+            indGroup.classList.remove('hidden');
+            helperText.innerText = "Individual Program: Add up to 2 participants.";
+            document.querySelectorAll('.ind-input').forEach(el => el.disabled = false);
+        }
+    }
+
+    function filterStudents() {
+        const input = document.getElementById('studentSearch').value.toLowerCase();
+        document.querySelectorAll('.student-row').forEach(row => {
+            const text = row.innerText.toLowerCase();
+            row.style.display = text.includes(input) ? '' : 'none';
+        });
+    }
+
+    function viewStudentPrograms(memberCode, memberName) {
+        let enrolledProgramsCount = 0;
+        let listItemsHtml = '';
+        const studentData = studentScores[memberCode] || { total: 0, programs: {} };
+        const totalScore = studentData.total || 0;
+
+        for (const [pcode, data] of Object.entries(teamParts)) {
+            const isParticipating = data.members.some(m => m.includes('(' + memberCode + ')'));
+            if (isParticipating) {
+                enrolledProgramsCount++;
+                let scoreText = '';
+                if (studentData.programs && studentData.programs[pcode]) {
+                    const pScore = studentData.programs[pcode].score;
+                    const pGrade = studentData.programs[pcode].grade;
+                    scoreText = `<span class="ml-auto bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest border border-emerald-200 dark:border-emerald-800/50 whitespace-nowrap">Grade ${pGrade} (${pScore} Pts)</span>`;
+                } else {
+                    scoreText = `<span class="ml-auto bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest whitespace-nowrap border border-slate-200 dark:border-slate-700 shadow-sm">Pending</span>`;
+                }
+
+                listItemsHtml += `
+                <li class="p-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl flex items-center gap-3 hover:border-indigo-300 transition shadow-sm">
+                    <span class="font-black text-white bg-indigo-500 px-2.5 py-1 rounded-lg text-xs font-mono shadow-sm shrink-0">${pcode}</span>
+                    <span class="font-bold text-slate-800 dark:text-slate-200 text-sm truncate w-full">${data.name}</span>
+                    ${scoreText}
+                </li>`;
+            }
+        }
+
+        let statsHeaderHtml = `
+        <div class="mb-8 border-b border-slate-100 dark:border-slate-700/50 pb-6">
+            <span class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-1.5">Participant Details</span>
+            <span class="text-2xl font-black text-slate-800 dark:text-white block leading-tight">${memberName}</span>
+            <span class="font-mono text-sm text-slate-500 dark:text-slate-400 font-bold mt-1 block">ID: ${memberCode}</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-8">
+            <div class="p-4 bg-indigo-50/50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-900/30 rounded-2xl text-center shadow-sm">
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest">Events</p>
+                <p class="text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1">${enrolledProgramsCount}</p>
+            </div>
+            <div class="p-4 bg-emerald-50/50 dark:bg-emerald-900/10 border border-emerald-100 dark:border-emerald-900/30 rounded-2xl text-center shadow-sm">
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-black uppercase tracking-widest">Marks</p>
+                <p class="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">${totalScore}</p>
+            </div>
+        </div>
+
+        <span class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 pl-1">Registered Programs History</span>
+        `;
+
+        if (enrolledProgramsCount === 0) {
+            statsHeaderHtml += '<p class="text-slate-500 dark:text-slate-400 font-medium text-sm p-8 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-center">No programs registered yet.</p>';
+        } else {
+            statsHeaderHtml += '<ul class="space-y-3">' + listItemsHtml + '</ul>';
+        }
+
+        document.getElementById('student_programs_content').innerHTML = statsHeaderHtml;
+        document.getElementById('student_programs_modal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeStudentModal() {
+        document.getElementById('student_programs_modal').classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        initLeaderChart();
+        setInterval(updateLeaderChart, 10000);
+    });
+</script>
+{% endblock %}

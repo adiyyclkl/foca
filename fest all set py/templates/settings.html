@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="max-w-2xl mx-auto space-y-6 pb-20">
+
+    <div class="flex items-center gap-4 mb-8">
+        <button onclick="history.back()" class="p-2 rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700 text-slate-500 hover:text-indigo-600 transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+        </button>
+        <div>
+            <h1 class="text-2xl font-black text-slate-800 dark:text-white">Settings</h1>
+            <p class="text-sm text-slate-500 dark:text-slate-400">Manage preferences & app data</p>
+        </div>
+    </div>
+
+    <form method="POST" action="" class="settings-card relative overflow-visible">
+        <div class="settings-header flex justify-between items-center">
+            <h2 class="font-bold text-slate-700 dark:text-slate-200">Edit Profile</h2>
+            <button type="submit" class="text-xs font-bold bg-indigo-600 text-white px-3 py-1.5 rounded-lg hover:bg-indigo-700 transition shadow-md shadow-indigo-200 dark:shadow-none">
+                SAVE
+            </button>
+        </div>
+
+        <div class="p-6 space-y-5">
+            <div class="flex items-center gap-4">
+                <div class="relative group cursor-pointer">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-indigo-200 dark:shadow-none">
+                        {{ user.name[:2].upper() if user.name else 'IF' }}
+                    </div>
+                    <div class="absolute inset-0 bg-black/40 rounded-2xl flex items-center justify-center opacity-0 group-hover:opacity-100 transition duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    </div>
+                </div>
+                <div>
+                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Profile Photo</p>
+                    <p class="text-xs text-indigo-500 cursor-pointer hover:underline">Tap to change</p>
+                </div>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Full Name</label>
+                    <input type="text" name="name" value="{{ user.name }}" class="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" placeholder="Enter your name">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
+                    <input type="email" name="email" value="{{ user.email }}" class="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" placeholder="Enter your email">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Phone Number</label>
+                    <input type="tel" name="phone" value="{{ user.phone|default('') }}" class="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition" placeholder="Enter your phone">
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-400 dark:text-slate-500 italic mt-2">
+                * To change your Team, Role, or Program, please contact an admin.
+            </p>
+        </div>
+    </form>
+
+    <div class="settings-card">
+        <div class="settings-header">
+            <h2 class="font-bold text-slate-700 dark:text-slate-200">Appearance</h2>
+        </div>
+
+        <div class="p-6 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="icon-box bg-indigo-100 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                </div>
+                <div>
+                    <p class="font-bold text-slate-800 dark:text-white">Dark Mode</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Easier on the eyes at night</p>
+                </div>
+            </div>
+            <button onclick="toggleTheme()" class="relative w-12 h-6 rounded-full transition-colors duration-300 bg-slate-200 dark:bg-indigo-600 focus:outline-none">
+                <span class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform duration-300 transform translate-x-0 dark:translate-x-6 shadow-sm"></span>
+            </button>
+        </div>
+
+        <div class="p-6 border-t border-slate-50 dark:border-slate-700 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="icon-box bg-purple-100 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" /></svg>
+                </div>
+                <div>
+                    <p class="font-bold text-slate-800 dark:text-white">Language</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">App display language</p>
+                </div>
+            </div>
+            <select class="bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-sm font-bold rounded-lg py-2 px-3 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="en">English</option>
+                <option value="ml">Malayalam</option>
+                <option value="ar">Arabic</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="settings-card">
+        <div class="settings-header">
+            <h2 class="font-bold text-slate-700 dark:text-slate-200">Notifications</h2>
+        </div>
+        <div class="p-6 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="icon-box bg-pink-100 dark:bg-pink-900/30 text-pink-600 dark:text-pink-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                </div>
+                <div>
+                    <p class="font-bold text-slate-800 dark:text-white">Push Notifications</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Results & Schedule updates</p>
+                </div>
+            </div>
+            <button onclick="requestNotifPermission()" id="notifBtn" class="px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-xs font-bold hover:bg-slate-200 dark:hover:bg-slate-600 transition">
+                Enable
+            </button>
+        </div>
+    </div>
+
+    <div class="settings-card">
+        <div class="settings-header">
+            <h2 class="font-bold text-slate-700 dark:text-slate-200">App & Storage</h2>
+        </div>
+        <div class="p-2">
+            <button id="installAppBtn" class="hidden w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition group border-b border-slate-50 dark:border-slate-700">
+                <div class="flex items-center gap-3">
+                    <div class="icon-box bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    </div>
+                    <div class="text-left">
+                        <p class="font-bold text-slate-800 dark:text-white">Install App</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Add to Home Screen</p>
+                    </div>
+                </div>
+                <span class="text-xs font-bold bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 px-2 py-1 rounded">INSTALL</span>
+            </button>
+
+            <button onclick="clearAppData()" class="w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition group">
+                <div class="flex items-center gap-3">
+                    <div class="icon-box bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                    </div>
+                    <div class="text-left">
+                        <p class="font-bold text-slate-800 dark:text-white">Clear App Cache</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Fix sync issues & refresh data</p>
+                    </div>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-300 group-hover:text-orange-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="settings-card">
+        <div class="settings-header">
+            <h2 class="font-bold text-slate-700 dark:text-slate-200">Support</h2>
+        </div>
+        <div class="p-2">
+            <a href="{{ url_for('rules') }}" class="w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition group">
+                <div class="flex items-center gap-3">
+                    <div class="icon-box bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+                    </div>
+                    <div class="text-left">
+                        <p class="font-bold text-slate-800 dark:text-white">Rule Book</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Read event guidelines</p>
+                    </div>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-300 group-hover:text-indigo-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </a>
+
+            <a href="#" class="w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition group">
+                <div class="flex items-center gap-3">
+                    <div class="icon-box bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                    </div>
+                    <div class="text-left">
+                        <p class="font-bold text-slate-800 dark:text-white">Privacy Policy</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Data usage & rights</p>
+                    </div>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-300 group-hover:text-indigo-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </a>
+
+            <a href="mailto:support@ignitefest.com" class="w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition group">
+                <div class="flex items-center gap-3">
+                    <div class="icon-box bg-sky-100 dark:bg-sky-900/30 text-sky-600 dark:text-sky-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                    </div>
+                    <div class="text-left">
+                        <p class="font-bold text-slate-800 dark:text-white">Report a Bug</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Found an issue?</p>
+                    </div>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-300 group-hover:text-indigo-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </a>
+        </div>
+    </div>
+
+    <div class="settings-card">
+        <div class="settings-header">
+            <h2 class="font-bold text-slate-700 dark:text-slate-200">Account</h2>
+        </div>
+        <div class="p-2">
+            <button onclick="openPasswordModal()" class="w-full flex items-center justify-between p-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition group">
+                <div class="flex items-center gap-3">
+                    <div class="icon-box bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                    </div>
+                    <div class="text-left">
+                        <p class="font-bold text-slate-800 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Change Password</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Update security credentials</p>
+                    </div>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-300 group-hover:text-indigo-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </button>
+
+            <a href="{{ url_for('logout') }}" class="w-full flex items-center justify-between p-4 hover:bg-red-50 dark:hover:bg-red-900/10 rounded-xl transition group">
+                <div class="flex items-center gap-3">
+                    <div class="icon-box bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+                    </div>
+                    <div class="text-left">
+                        <p class="font-bold text-slate-800 dark:text-white group-hover:text-red-600 transition">Logout</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Sign out on this device</p>
+                    </div>
+                </div>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-300 group-hover:text-red-400 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+            </a>
+        </div>
+    </div>
+
+    <div class="text-center py-4">
+        <div class="w-12 h-12 bg-white dark:bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-sm border border-slate-100 dark:border-slate-700">
+            <span class="text-indigo-600 dark:text-indigo-400 font-black text-lg">IF</span>
+        </div>
+        <p class="text-sm font-bold text-slate-800 dark:text-white">Ignite Fest 2025</p>
+        <p class="text-xs text-slate-400 dark:text-slate-500">Version 2.2.0 • Build 84</p>
+    </div>
+
+</div>
+
+<script>
+    // ==========================================
+    // 1. THEME / DARK MODE LOGIC
+    // ==========================================
+
+    // Check and apply theme immediately on load
+    function initTheme() {
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    }
+    initTheme(); // Run on load
+
+    // Toggle theme on button click
+    function toggleTheme() {
+        if (document.documentElement.classList.contains('dark')) {
+            document.documentElement.classList.remove('dark');
+            localStorage.setItem('theme', 'light');
+        } else {
+            document.documentElement.classList.add('dark');
+            localStorage.setItem('theme', 'dark');
+        }
+    }
+
+
+    // ==========================================
+    // 2. NOTIFICATIONS LOGIC
+    // ==========================================
+
+    function requestNotifPermission() {
+        if (!("Notification" in window)) {
+            alert("This browser does not support desktop notifications");
+            return;
+        }
+
+        if (Notification.permission === "granted") {
+            alert("Notifications are already active! ✅");
+        } else if (Notification.permission !== "denied") {
+            Notification.requestPermission().then((permission) => {
+                if (permission === "granted") {
+                    new Notification("Notifications Enabled! 🚀");
+                    updateNotifBtn();
+                }
+            });
+        } else {
+            alert("Notifications were denied previously. Please enable them in your browser settings.");
+        }
+    }
+
+    function updateNotifBtn() {
+        const btn = document.getElementById('notifBtn');
+        if (btn && Notification.permission === "granted") {
+            btn.innerText = "Active";
+            // Remove neutral styles
+            btn.classList.remove('bg-slate-100', 'dark:bg-slate-700', 'text-slate-600', 'dark:text-slate-300');
+            // Add success styles
+            btn.classList.add('text-green-600', 'bg-green-50', 'dark:bg-green-900/20', 'dark:text-green-400');
+        }
+    }
+
+    // Check status immediately
+    if ("Notification" in window) {
+        updateNotifBtn();
+    }
+
+
+    // ==========================================
+    // 3. PWA INSTALLATION (Add to Home Screen)
+    // ==========================================
+
+    let deferredPrompt;
+    const installBtn = document.getElementById('installAppBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        // Prevent Chrome from automatically showing the prompt
+        e.preventDefault();
+        // Stash the event so it can be triggered later
+        deferredPrompt = e;
+
+        // Show the install button (it is hidden by default in HTML)
+        if (installBtn) {
+            installBtn.classList.remove('hidden');
+
+            installBtn.addEventListener('click', () => {
+                // Hide button
+                installBtn.classList.add('hidden');
+                // Show prompt
+                deferredPrompt.prompt();
+                // Wait for user choice
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('User accepted the install prompt');
+                    } else {
+                        console.log('User dismissed the install prompt');
+                    }
+                    deferredPrompt = null;
+                });
+            });
+        }
+    });
+
+
+    // ==========================================
+    // 4. DATA & STORAGE (Clear Cache)
+    // ==========================================
+
+    async function clearAppData() {
+        if (!confirm("Are you sure? This will log you out and refresh the app data.")) return;
+
+        try {
+            // Unregister Service Workers
+            if ('serviceWorker' in navigator) {
+                const registrations = await navigator.serviceWorker.getRegistrations();
+                for (const registration of registrations) {
+                    await registration.unregister();
+                }
+            }
+
+            // Delete Caches
+            if ('caches' in window) {
+                const keys = await caches.keys();
+                for (const key of keys) {
+                    await caches.delete(key);
+                }
+            }
+
+            // Clear Storage
+            localStorage.clear();
+            sessionStorage.clear();
+
+            alert("App data cleared successfully. Reloading...");
+            window.location.href = "/"; // Redirect to home/login
+
+        } catch (e) {
+            console.error("Clear Cache Error:", e);
+            alert("Failed to clear some data. Please manually clear browser cache.");
+        }
+    }
+
+
+    // ==========================================
+    // 5. MODAL LOGIC (Password)
+    // ==========================================
+
+    function openPasswordModal() {
+        // You currently don't have the Modal HTML in your code.
+        // If you add a modal with id="passwordModal", this logic will work.
+        const modal = document.getElementById('passwordModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        } else {
+            // Fallback if modal HTML is missing
+            alert("Password change feature coming soon!");
+        }
+    }
+
+    function closePasswordModal() {
+        const modal = document.getElementById('passwordModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+</script>
+
+{% endblock %}

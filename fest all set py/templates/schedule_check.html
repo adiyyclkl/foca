@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="mb-8">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">Schedule & Clash Checker</h1>
+            <p class="text-slate-500 dark:text-slate-400 text-sm font-medium">Verify event timings and find participant time clashes.</p>
+        </div>
+        <div>
+            <a href="{{ url_for('admin_dashboard') }}" class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-300 dark:hover:bg-slate-600 transition flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                Back to Admin
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Tab Navigation -->
+<div class="flex gap-2 mb-6 border-b border-slate-200 dark:border-slate-700 pb-2">
+    <button onclick="openCheckTab('section_errors')" id="btn_errors" class="check-tab-btn active px-6 py-2.5 rounded-full text-sm font-bold transition-all bg-red-600 text-white shadow-lg flex items-center gap-2">
+        ⚠️ Time Clashes (Errors)
+        {% if errors|length > 0 %}
+        <span class="bg-white text-red-600 text-[10px] px-2 py-0.5 rounded-full">{{ errors|length }}</span>
+        {% endif %}
+    </button>
+    <button onclick="openCheckTab('section_schedule')" id="btn_schedule" class="check-tab-btn px-6 py-2.5 rounded-full text-sm font-bold transition-all bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center gap-2">
+        📅 Full Schedule
+    </button>
+</div>
+
+<!-- 1. ERRORS SECTION (Time Clashes) -->
+<div id="section_errors" class="check-tab-content block">
+    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-red-200 dark:border-red-900/50 overflow-hidden relative">
+        <div class="absolute top-0 right-0 w-32 h-32 bg-red-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="px-6 py-5 border-b border-red-100 dark:border-red-900/30 bg-red-50/50 dark:bg-red-900/10 flex items-center gap-3">
+            <div class="p-2 bg-red-100 dark:bg-red-900/50 text-red-600 dark:text-red-400 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+            </div>
+            <div>
+                <h3 class="font-bold text-red-800 dark:text-red-400 text-lg">Participant Schedule Errors</h3>
+                <p class="text-xs text-red-600/70 dark:text-red-400/70">Students assigned to multiple programs at the exact same date and time.</p>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 text-xs uppercase font-bold">
+                    <tr>
+                        <th class="p-4">Participant Name</th>
+                        <th class="p-4">Member Code</th>
+                        <th class="p-4">Date & Time</th>
+                        <th class="p-4">Clashing Programs</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                    {% if errors and errors|length > 0 %}
+                        {% for err in errors %}
+                        <tr class="hover:bg-red-50/30 dark:hover:bg-red-900/10 transition group">
+                            <td class="p-4 font-bold text-slate-800 dark:text-white">{{ err.name }}</td>
+                            <td class="p-4 font-mono font-bold text-slate-600 dark:text-slate-400">{{ err.member_code }}</td>
+                            <td class="p-4 font-bold text-orange-600 dark:text-orange-400">{{ err.datetime }}</td>
+                            <td class="p-4">
+                                <span class="inline-flex items-center gap-1.5 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 px-3 py-1 rounded-lg font-mono font-black text-xs tracking-wider border border-red-200 dark:border-red-800/50">
+                                    {{ err.programs }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" class="p-12 text-center">
+                                <div class="flex flex-col items-center justify-center">
+                                    <div class="w-16 h-16 bg-green-100 dark:bg-green-900/30 text-green-500 rounded-full flex items-center justify-center mb-4">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7" /></svg>
+                                    </div>
+                                    <h3 class="text-lg font-bold text-slate-800 dark:text-white">All Clear! No Time Clashes.</h3>
+                                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">No student has programs scheduled at the exact same time.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 2. FULL SCHEDULE SECTION -->
+<div id="section_schedule" class="check-tab-content hidden">
+    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 flex items-center gap-3">
+            <div class="p-2 bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            </div>
+            <h3 class="font-bold text-slate-800 dark:text-slate-200 text-lg">Master Event Schedule</h3>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 text-xs uppercase font-bold">
+                    <tr>
+                        <th class="p-4">Code</th>
+                        <th class="p-4">Event Name</th>
+                        <th class="p-4">Category</th>
+                        <th class="p-4">Date</th>
+                        <th class="p-4">Time</th>
+                        <th class="p-4">Venue</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                    {% if programs and programs|length > 0 %}
+                        {% for p in programs %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800 transition group">
+                            <td class="p-4 font-mono font-black text-indigo-600 dark:text-indigo-400">{{ p.code }}</td>
+                            <td class="p-4 font-bold text-slate-800 dark:text-slate-200">{{ p.name }}</td>
+                            <td class="p-4">
+                                <span class="px-2 py-1 rounded-md text-[10px] font-bold uppercase
+                                {% if p.category == 'senior' %}bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400
+                                {% elif p.category == 'junior' %}bg-teal-100 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400
+                                {% else %}bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300{% endif %}">
+                                    {{ p.category }}
+                                </span>
+                            </td>
+                            <td class="p-4 text-slate-600 dark:text-slate-400 font-medium">{{ p.date if p.date else '-' }}</td>
+                            <td class="p-4 text-slate-600 dark:text-slate-400 font-medium">{{ p.time if p.time else '-' }}</td>
+                            <td class="p-4 text-slate-600 dark:text-slate-400 font-medium">{{ p.stage if p.stage else '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="6" class="p-8 text-center text-slate-500">No programs scheduled yet.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openCheckTab(tabId) {
+        // Hide all tabs
+        document.querySelectorAll('.check-tab-content').forEach(el => {
+            el.classList.remove('block');
+            el.classList.add('hidden');
+        });
+        // Reset button styles
+        document.querySelectorAll('.check-tab-btn').forEach(btn => {
+            btn.classList.remove('bg-red-600', 'bg-indigo-600', 'text-white', 'shadow-lg');
+            btn.classList.add('bg-white', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300');
+        });
+
+        // Show target tab
+        document.getElementById(tabId).classList.remove('hidden');
+        document.getElementById(tabId).classList.add('block');
+
+        // Style active button
+        const activeBtn = tabId === 'section_errors' ? document.getElementById('btn_errors') : document.getElementById('btn_schedule');
+        activeBtn.classList.remove('bg-white', 'dark:bg-slate-800', 'text-slate-600', 'dark:text-slate-300');
+        if (tabId === 'section_errors') {
+            activeBtn.classList.add('bg-red-600', 'text-white', 'shadow-lg');
+        } else {
+            activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-lg');
+        }
+    }
+</script>
+
+{% endblock %}

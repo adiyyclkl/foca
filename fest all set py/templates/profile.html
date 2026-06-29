@@ -1,0 +1,1126 @@
+{% extends "base.html" %}
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+  /* ─── DESIGN TOKENS ─────────────────────────────────────────── */
+  :root {
+    --brand-primary: #6C4FE8;
+    --brand-secondary: #A78BFA;
+    --brand-glow: rgba(108,79,232,.12);
+    --surface-0: #ffffff;
+    --surface-1: #F8F7FC;
+    --surface-2: #EFECFB;
+    --border: rgba(108,79,232,.15);
+    --border-strong: rgba(108,79,232,.3);
+    --text-primary: #1A1730;
+    --text-secondary: #6B6887;
+    --text-muted: #A09DB8;
+    --success: #10B981;
+    --success-bg: #D1FAE5;
+    --success-text: #065F46;
+    --info: #3B82F6;
+    --info-bg: #DBEAFE;
+    --info-text: #1D4ED8;
+    --shadow-sm: 0 1px 3px rgba(26,23,48,.06), 0 1px 2px rgba(26,23,48,.04);
+    --shadow-md: 0 4px 16px rgba(108,79,232,.10), 0 1px 4px rgba(26,23,48,.06);
+    --shadow-card: 0 0 0 1px var(--border), 0 4px 24px rgba(108,79,232,.08);
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+    --transition: 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  .dark {
+    --brand-primary: #9B7EFF;
+    --brand-secondary: #C4B0FF;
+    --brand-glow: rgba(155,126,255,.14);
+    --surface-0: #16141F;
+    --surface-1: #1E1B2E;
+    --surface-2: #262340;
+    --border: rgba(155,126,255,.15);
+    --border-strong: rgba(155,126,255,.28);
+    --text-primary: #EDE9FF;
+    --text-secondary: #9691B8;
+    --text-muted: #6B6887;
+    --success: #34D399;
+    --success-bg: rgba(52,211,153,.12);
+    --success-text: #6EE7B7;
+    --info: #60A5FA;
+    --info-bg: rgba(96,165,250,.12);
+    --info-text: #93C5FD;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.3);
+    --shadow-md: 0 4px 20px rgba(0,0,0,.4);
+    --shadow-card: 0 0 0 1px var(--border), 0 4px 24px rgba(0,0,0,.4);
+  }
+
+  /* ─── BASE RESET ────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--surface-1);
+    color: var(--text-primary);
+    transition: background var(--transition), color var(--transition);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ─── LAYOUT ────────────────────────────────────────────────── */
+  .profile-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 24px;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 16px;
+  }
+
+  /* ─── CARD BASE ─────────────────────────────────────────────── */
+  .card {
+    background: var(--surface-0);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    transition: background var(--transition), box-shadow var(--transition);
+  }
+
+  /* ─── LEFT COLUMN ───────────────────────────────────────────── */
+  .profile-hero {
+    background: var(--surface-0);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    /* Removed global sticky to fix mobile scroll issue */
+  }
+
+  /* Desktop Optimization */
+  @media (min-width: 1024px) {
+    .profile-grid {
+      grid-template-columns: 320px 1fr;
+      padding: 32px 24px;
+      align-items: start;
+    }
+    .profile-hero {
+      position: sticky;
+      top: 80px; /* Sticks perfectly on PC */
+    }
+  }
+
+  .hero-banner {
+    height: 96px;
+    background: linear-gradient(135deg, #6C4FE8 0%, #A78BFA 50%, #EC4899 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-banner::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  .hero-body {
+    padding: 0 24px 28px;
+    text-align: center;
+  }
+
+  .avatar-wrap {
+    position: relative;
+    display: inline-block;
+    margin-top: -44px;
+    margin-bottom: 16px;
+  }
+
+  .avatar-ring {
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    border: 4px solid var(--surface-0);
+    background: var(--surface-2);
+    overflow: hidden;
+    box-shadow: 0 0 0 2px var(--brand-primary), var(--shadow-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    transition: border var(--transition), box-shadow var(--transition);
+  }
+
+  .avatar-ring img { width: 100%; height: 100%; object-fit: cover; }
+
+  .volunteer-badge {
+    position: absolute;
+    bottom: 2px;
+    right: 2px;
+    background: var(--success);
+    border: 2.5px solid var(--surface-0);
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .volunteer-badge svg { width: 10px; height: 10px; color: white; }
+
+  .profile-name {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .profile-category {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--brand-primary);
+    background: var(--brand-glow);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 100px;
+    margin-bottom: 20px;
+  }
+
+  .profile-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .meta-cell {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    text-align: left;
+    transition: background var(--transition), border var(--transition);
+  }
+
+  .meta-label {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+  }
+
+  .meta-value {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--brand-primary);
+  }
+
+  .meta-value.mono {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    color: var(--text-primary);
+  }
+
+  /* QR Block */
+  .qr-block {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .qr-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .qr-title {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .qr-download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--brand-primary);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+    transition: background var(--transition);
+  }
+
+  .qr-download-btn:hover { background: var(--brand-glow); }
+
+  .qr-canvas-wrap {
+    background: #fff;
+    border-radius: var(--radius-md);
+    padding: 12px;
+    display: flex;
+    justify-content: center;
+    border: 1px solid rgba(0,0,0,.06);
+  }
+
+  .scanner-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px;
+    background: var(--brand-primary);
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all var(--transition);
+    box-shadow: 0 4px 14px rgba(108,79,232,.35);
+  }
+
+  .scanner-btn:hover {
+    background: var(--brand-secondary);
+    box-shadow: 0 6px 20px rgba(108,79,232,.45);
+    transform: translateY(-1px);
+  }
+
+  .scanner-btn:active { transform: translateY(0); }
+
+  /* ─── RIGHT COLUMN ──────────────────────────────────────────── */
+  .right-col { display: flex; flex-direction: column; gap: 20px; width: 100%; overflow: hidden; }
+
+  /* ─── TABS ──────────────────────────────────────────────────── */
+  .tab-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    padding: 4px 2px;
+    -webkit-overflow-scrolling: touch; /* Smooth scroll on iOS */
+  }
+
+  .tab-bar::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 700;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all var(--transition);
+    background: var(--surface-0);
+    color: var(--text-secondary);
+    border-color: var(--border);
+  }
+
+  .tab-btn:hover {
+    color: var(--brand-primary);
+    border-color: var(--brand-primary);
+    background: var(--brand-glow);
+  }
+
+  .tab-btn.active {
+    background: var(--brand-primary);
+    color: white;
+    border-color: transparent;
+    box-shadow: 0 4px 14px rgba(108,79,232,.35);
+  }
+
+  .tab-icon {
+    font-size: 15px;
+    line-height: 1;
+  }
+
+  /* ─── PROFILE TAB PANELS ────────────────────────────────────── */
+  .profile-tab { display: none; width: 100%; }
+  .profile-tab.active-tab { display: block; animation: fadeIn .3s ease-out; }
+
+  /* ─── TABLE CARD ────────────────────────────────────────────── */
+  .table-card {
+    background: var(--surface-0);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .table-card-header {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .table-card-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .table-card-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .search-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 240px;
+  }
+
+  .search-wrap svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 9px 14px 9px 36px;
+    background: var(--surface-0);
+    border: 1.5px solid var(--border);
+    border-radius: 100px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    outline: none;
+    transition: all var(--transition);
+  }
+
+  .search-input::placeholder { color: var(--text-muted); font-weight: 500; }
+  .search-input:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 3px var(--brand-glow); }
+
+  /* ─── DATA TABLE (Mobile Optimized) ─────────────────────────── */
+  .scrollable-table-wrap {
+    overflow-y: auto;
+    overflow-x: auto; /* Required for mobile */
+    max-height: 520px;
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .scrollable-table-wrap::-webkit-scrollbar { width: 5px; height: 5px; }
+  .scrollable-table-wrap::-webkit-scrollbar-track { background: transparent; }
+  .scrollable-table-wrap::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; }
+
+  .data-table { width: 100%; border-collapse: collapse; min-width: 400px; /* Minimum width to prevent breaking */ }
+
+  .data-table thead {
+    background: var(--surface-1);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .data-table thead th {
+    padding: 11px 20px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table tbody tr {
+    transition: background var(--transition);
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table tbody tr:last-child { border-bottom: none; }
+  .data-table tbody tr:hover { background: var(--surface-1); }
+  .data-table td { padding: 14px 20px; vertical-align: middle; }
+
+  /* Mobile Adjustments */
+  @media (max-width: 768px) {
+    .data-table td, .data-table th { padding: 12px 14px; }
+    .table-card-header { flex-direction: column; align-items: stretch; }
+    .search-wrap { max-width: 100%; }
+    .tab-btn { padding: 8px 14px; font-size: 12px; }
+  }
+
+  /* ─── EVENT CODE BADGE ──────────────────────────────────────── */
+  .code-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 10px;
+    font-weight: 800;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: .05em;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid;
+    margin-bottom: 5px;
+  }
+
+  .code-badge.P { background: var(--brand-glow); color: var(--brand-primary); border-color: var(--border-strong); }
+  .code-badge.G { background: rgba(16,185,129,.08); color: #059669; border-color: rgba(16,185,129,.25); }
+  .dark .code-badge.G { color: #34D399; border-color: rgba(52,211,153,.25); }
+  .code-badge.other { background: var(--surface-2); color: var(--text-secondary); border-color: var(--border); }
+
+  .event-name { font-size: 14px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+  .event-stage { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
+  .time-main { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+  .time-sub { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-top: 2px; }
+
+  /* ─── STATUS BADGES ─────────────────────────────────────────── */
+  .badge-grade { display: inline-flex; flex-direction: column; gap: 3px; }
+  .badge-score {
+    display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700;
+    background: var(--success-bg); color: var(--success-text); border: 1px solid rgba(16,185,129,.2);
+  }
+  .badge-published { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: 700; background: var(--info-bg); color: var(--info-text); border: 1px solid rgba(59,130,246,.2); }
+  .badge-rank { font-size: 10px; font-weight: 800; color: #D97706; letter-spacing: .02em; }
+  .badge-pending { font-size: 12px; font-weight: 600; color: var(--text-muted); font-style: italic; }
+
+  /* ─── INFO BTN ──────────────────────────────────────────────── */
+  .info-btn {
+    display: inline-flex; align-items: center; gap: 5px; padding: 6px 14px; background: var(--brand-glow);
+    color: var(--brand-primary); border: 1px solid var(--border); border-radius: 8px; font-size: 11px;
+    font-weight: 700; letter-spacing: .04em; cursor: pointer; transition: all var(--transition); text-transform: uppercase;
+  }
+  .info-btn:hover { background: var(--brand-primary); color: white; border-color: transparent; box-shadow: 0 2px 10px rgba(108,79,232,.3); }
+
+  /* ─── SCHEDULE STATUS ───────────────────────────────────────── */
+  .live-dot {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; letter-spacing: .08em;
+    text-transform: uppercase; color: #EF4444; background: rgba(239,68,68,.1); border: 1px solid rgba(239,68,68,.25);
+    padding: 3px 8px; border-radius: 100px;
+  }
+  .live-dot::before {
+    content: ''; width: 6px; height: 6px; background: #EF4444; border-radius: 50%; animation: pulseLive 1.5s ease-in-out infinite;
+  }
+  @keyframes pulseLive { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } }
+  .ended-badge { display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); background: var(--surface-2); padding: 3px 8px; border-radius: 100px; }
+  .row-completed { opacity: 0.55; }
+  .row-completed .event-name { text-decoration: line-through; }
+
+  /* ─── EMPTY STATE ───────────────────────────────────────────── */
+  .empty-state { padding: 64px 24px; text-align: center; color: var(--text-muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: .4; }
+  .empty-text { font-size: 14px; font-weight: 500; }
+
+  /* ─── MODAL ─────────────────────────────────────────────────── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(10, 8, 24, 0.75); backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px); z-index: 200; align-items: center; justify-content: center; padding: 20px;
+    animation: fadeIn .2s ease;
+  }
+  .modal-overlay.open { display: flex; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal-box {
+    background: var(--surface-0); border-radius: var(--radius-xl); width: 100%; max-width: 440px;
+    box-shadow: 0 24px 80px rgba(0,0,0,.3), 0 0 0 1px var(--border); overflow: hidden;
+    animation: slideUp .25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .modal-header {
+    padding: 22px 24px; background: linear-gradient(135deg, #6C4FE8, #A855F7); display: flex;
+    justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+  .modal-title { font-size: 18px; font-weight: 800; color: white; letter-spacing: -0.02em; line-height: 1.3; }
+  .modal-close {
+    width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.15); border: none;
+    color: white; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background var(--transition);
+  }
+  .modal-close:hover { background: rgba(255,255,255,.25); }
+  .modal-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+  .modal-field-label { font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+  .modal-field-value { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+  .modal-time-chip {
+    display: inline-flex; align-items: center; gap: 7px; background: var(--brand-glow); border: 1px solid var(--border);
+    color: var(--brand-primary); padding: 8px 14px; border-radius: 100px; font-size: 14px; font-weight: 700;
+  }
+  .modal-rules {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 16px;
+    font-size: 13px; line-height: 1.7; color: var(--text-secondary); white-space: pre-wrap; max-height: 200px; overflow-y: auto;
+  }
+  .modal-rules::-webkit-scrollbar { width: 4px; }
+  .modal-rules::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; }
+  .modal-confirm-btn {
+    width: 100%; padding: 14px; background: var(--brand-primary); color: white; border: none; border-radius: var(--radius-md);
+    font-size: 15px; font-weight: 700; cursor: pointer; transition: all var(--transition); box-shadow: 0 4px 14px rgba(108,79,232,.35);
+  }
+  .modal-confirm-btn:hover { background: var(--brand-secondary); transform: translateY(-1px); box-shadow: 0 6px 20px rgba(108,79,232,.45); }
+
+  /* ─── FONT IMPORT ───────────────────────────────────────────── */
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap');
+</style>
+
+<div class="profile-grid">
+
+  <aside>
+    <div class="profile-hero">
+      <div class="hero-banner"></div>
+      <div class="hero-body">
+        <div class="avatar-wrap">
+          <div class="avatar-ring">
+            {% if image_exists %}
+              <img src="{{ url_for('static', filename=image_filename) }}" alt="{{ user.name }}">
+            {% else %}
+              🎭
+            {% endif %}
+          </div>
+          {% if user.is_volunteer %}
+          <span class="volunteer-badge" title="Volunteer">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="white"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 3 3 0 003 3h2a3 3 0 003-3 2 2 0 012 2v11a2 2 0 01-2 2H6a2 2 0 01-2-2V5zm3 4a1 1 0 000 2h.01a1 1 0 100-2H7zm3 0a1 1 0 000 2h3a1 1 0 100-2h-3zm-3 4a1 1 0 100 2h.01a1 1 0 100-2H7zm3 0a1 1 0 100 2h3a1 1 0 100-2h-3z" clip-rule="evenodd"/></svg>
+          </span>
+          {% endif %}
+        </div>
+
+        <h2 class="profile-name">{{ user.name }}</h2>
+        <div class="profile-category">
+          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+          {{ user.category if user.category else 'Participant' }}
+        </div>
+
+        <div class="profile-meta-grid">
+          <div class="meta-cell">
+            <div class="meta-label">Team</div>
+            <div class="meta-value">
+              {% if team_names and user.team in team_names %}{{ team_names[user.team] }}{% else %}{{ user.team or '—' }}{% endif %}
+            </div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-label">Member Code</div>
+            <div class="meta-value mono">{{ user.member_code }}</div>
+          </div>
+        </div>
+
+        <div class="qr-block">
+          <div class="qr-header">
+            <span class="qr-title">Identity Card</span>
+            <button onclick="downloadQR()" class="qr-download-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              Save QR
+            </button>
+          </div>
+          <div class="qr-canvas-wrap">
+            <div id="qrcode"></div>
+          </div>
+        </div>
+
+        {% if user.is_volunteer %}
+        <a href="{{ url_for('scanner') }}" class="scanner-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+          Open Scanner
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </aside>
+
+  <div class="right-col">
+
+    <div class="tab-bar" id="top-tab-bar">
+      <button onclick="openProfileTab('my_events', this)" class="tab-btn active" data-tab="my_events">
+        <span class="tab-icon">🗓</span> My Events
+      </button>
+      <button onclick="openProfileTab('programs_list', this)" class="tab-btn" data-tab="programs_list">
+        <span class="tab-icon">📋</span> Programs
+      </button>
+      <button onclick="openProfileTab('full_schedule', this)" class="tab-btn" data-tab="full_schedule">
+        <span class="tab-icon">⏱</span> Schedule
+      </button>
+      <button onclick="openProfileTab('digital_id', this)" class="tab-btn" data-tab="digital_id">
+        <span class="tab-icon">💳</span> ID Card
+      </button>
+      <button onclick="openProfileTab('results_hub', this)" class="hidden" id="hidden-result-btn">Result Hub</button>
+    </div>
+
+    <div id="my_events" class="profile-tab active-tab">
+      <div class="table-card">
+        <div class="table-card-header">
+          <div>
+            <div class="table-card-title">My Participation</div>
+            <div class="table-card-sub">All events you are registered in</div>
+          </div>
+        </div>
+
+        {% if programs %}
+        <div class="scrollable-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Stage</th>
+                <th>Time</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in programs %}
+              <tr>
+                <td>
+                  {% set first_char = p.code[0] if p.code else '' %}
+                  {% if first_char == 'P' %}
+                    <span class="code-badge P">{{ p.code }}</span>
+                  {% elif first_char == 'G' %}
+                    <span class="code-badge G">{{ p.code }}</span>
+                  {% else %}
+                    <span class="code-badge other">{{ p.code }}</span>
+                  {% endif %}
+                  <div class="event-name">{{ p.name }}</div>
+                </td>
+                <td><span class="event-stage">{{ p.stage or '—' }}</span></td>
+                <td>
+                  <div class="time-main">{{ p.time if p.time and p.time.strip() != '' else 'TBA' }}</div>
+                  <div class="time-sub">{{ p.date if p.date and p.date.strip() != '' else 'TBA' }}</div>
+                </td>
+                <td>
+                  {% if p.score %}
+                    <div class="badge-grade">
+                      <span class="badge-score">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                        Grade {{ p.grade }} · {{ p.score }}
+                      </span>
+                      {% if p.rank %}<span class="badge-rank">🏅 Rank {{ p.rank }}</span>{% endif %}
+                    </div>
+                  {% elif p.is_published %}
+                    <span class="badge-published">Published</span>
+                  {% else %}
+                    <span class="badge-pending">Pending</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">🎭</div>
+          <div class="empty-text">You haven't registered for any events yet.</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div id="programs_list" class="profile-tab">
+      <div class="table-card">
+        <div class="table-card-header">
+          <div>
+            <div class="table-card-title">All Programs</div>
+            <div class="table-card-sub">Complete event catalogue</div>
+          </div>
+          <div class="search-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="progListSearch" class="search-input" onkeyup="filterProgramsList()" placeholder="Search code or name…">
+          </div>
+        </div>
+        <div class="scrollable-table-wrap">
+          <table class="data-table" id="programsListTable">
+            <thead>
+              <tr>
+                <th style="width:22%">Code</th>
+                <th style="width:58%">Event Name</th>
+                <th style="width:20%;text-align:right">Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in all_programs | sort(attribute='code') %}
+                {% if p.code.startswith('P') %}
+                <tr class="prog-list-row">
+                  <td><span class="code-badge P prog-list-code">{{ p.code }}</span></td>
+                  <td class="event-name prog-list-name">{{ p.name }}</td>
+                  <td style="text-align:right">
+                    <button onclick="openViewDetailsModal('{{ p.name|replace('\'', '\\\'') }}', '{{ p.topic|replace('\'', '\\\'') }}', '{{ p.description|replace('\'', '\\\'')|replace('\n', '\\n') }}', '{{ p.time_limit|replace('\'', '\\\'') }}')" class="info-btn">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      Info
+                    </button>
+                  </td>
+                </tr>
+                {% endif %}
+              {% endfor %}
+              {% for p in all_programs | sort(attribute='code') %}
+                {% if p.code.startswith('G') %}
+                <tr class="prog-list-row">
+                  <td><span class="code-badge G prog-list-code">{{ p.code }}</span></td>
+                  <td class="event-name prog-list-name">{{ p.name }}</td>
+                  <td style="text-align:right">
+                    <button onclick="openViewDetailsModal('{{ p.name|replace('\'', '\\\'') }}', '{{ p.topic|replace('\'', '\\\'') }}', '{{ p.description|replace('\'', '\\\'')|replace('\n', '\\n') }}', '{{ p.time_limit|replace('\'', '\\\'') }}')" class="info-btn">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      Info
+                    </button>
+                  </td>
+                </tr>
+                {% endif %}
+              {% endfor %}
+              {% for p in all_programs | sort(attribute='code') %}
+                {% if not p.code.startswith('P') and not p.code.startswith('G') %}
+                <tr class="prog-list-row">
+                  <td><span class="code-badge other prog-list-code">{{ p.code }}</span></td>
+                  <td class="event-name prog-list-name">{{ p.name }}</td>
+                  <td style="text-align:right">
+                    <button onclick="openViewDetailsModal('{{ p.name|replace('\'', '\\\'') }}', '{{ p.topic|replace('\'', '\\\'') }}', '{{ p.description|replace('\'', '\\\'')|replace('\n', '\\n') }}', '{{ p.time_limit|replace('\'', '\\\'') }}')" class="info-btn">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      Info
+                    </button>
+                  </td>
+                </tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+          <div id="no-prog-results" class="empty-state" style="display:none">
+            <div class="empty-icon">🔍</div>
+            <div class="empty-text">No programs match your search.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="full_schedule" class="profile-tab">
+      <div class="table-card">
+        <div class="table-card-header">
+          <div>
+            <div class="table-card-title">Event Timeline</div>
+            <div class="table-card-sub">Scheduled events only</div>
+          </div>
+          <div class="search-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="scheduleSearch" class="search-input" onkeyup="filterSchedule()" placeholder="Search event…">
+          </div>
+        </div>
+        <div class="scrollable-table-wrap">
+          <table class="data-table" id="scheduleTable">
+            <thead>
+              <tr>
+                <th style="width:22%">Time</th>
+                <th style="width:55%">Event</th>
+                <th style="width:23%">Stage</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% set ns = namespace(has_schedule=false) %}
+              {% for p in all_programs %}
+                {% if p.date and p.time and p.date.strip() != '' and p.time.strip() != '' %}
+                  {% set ns.has_schedule = true %}
+                  <tr class="schedule-row {{ 'row-completed' if p.status == 'completed' else '' }}">
+                    <td>
+                      <div class="time-main">{{ p.time }}</div>
+                      <div class="time-sub">{{ p.date }}</div>
+                    </td>
+                    <td>
+                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px">
+                        {% set first_char = p.code[0] if p.code else '' %}
+                        {% if first_char == 'P' %}
+                          <span class="code-badge P prog-code">{{ p.code }}</span>
+                        {% elif first_char == 'G' %}
+                          <span class="code-badge G prog-code">{{ p.code }}</span>
+                        {% else %}
+                          <span class="code-badge other prog-code">{{ p.code }}</span>
+                        {% endif %}
+                        {% if loop.first and p.status == 'upcoming' %}
+                          <span class="live-dot">Live</span>
+                        {% elif p.status == 'completed' %}
+                          <span class="ended-badge">Ended</span>
+                        {% endif %}
+                      </div>
+                      <div class="event-name prog-name">{{ p.name }}</div>
+                    </td>
+                    <td><span class="event-stage">{{ p.stage if p.stage else '—' }}</span></td>
+                  </tr>
+                {% endif %}
+              {% endfor %}
+              {% if not ns.has_schedule %}
+                <tr>
+                  <td colspan="3">
+                    <div class="empty-state">
+                      <div class="empty-icon">📅</div>
+                      <div class="empty-text">No events have been scheduled yet.</div>
+                    </div>
+                  </td>
+                </tr>
+              {% endif %}
+            </tbody>
+          </table>
+          <div id="no-results" class="empty-state" style="display:none">
+            <div class="empty-icon">🔍</div>
+            <div class="empty-text">No events found matching your search.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="digital_id" class="profile-tab">
+      <div class="table-card" style="padding: 40px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 500px;">
+
+        <div style="margin-bottom: 24px; text-align: center;">
+            <h3 class="table-card-title">Virtual Identity Card</h3>
+            <p class="table-card-sub">Download your official fest pass</p>
+        </div>
+
+        {% set my_color = team_colors.get(user.team, '#6C4FE8') if team_colors and user.team else '#6C4FE8' %}
+
+        <div id="id-card-capture" style="width: 100%; max-width: 320px; aspect-ratio: 3/4; border-radius: 24px; background: linear-gradient(135deg, {{ my_color }}, #1A1730); color: white; padding: 24px; position: relative; overflow: hidden; box-shadow: 0 10px 30px {{ my_color }}50; text-align: left; display: flex; flex-direction: column; box-sizing: border-box;">
+
+          <div style="position: absolute; top: -50px; right: -50px; width: 150px; height: 150px; background: rgba(255,255,255,0.08); border-radius: 50%; pointer-events: none;"></div>
+          <div style="position: absolute; bottom: -30px; left: -30px; width: 100px; height: 100px; background: rgba(255,255,255,0.08); border-radius: 50%; pointer-events: none;"></div>
+
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; position: relative; z-index: 1;">
+            <div>
+              <div style="font-size: 18px; font-weight: 900; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">IGNITE FEST</div>
+              <div style="font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; opacity: 0.8;">Official ID Card</div>
+            </div>
+            <div style="width: 32px; height: 32px; background: white; color: {{ my_color }}; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.2);"></div>
+          </div>
+
+
+          <div style="text-align: center; position: relative; z-index: 1; flex-grow: 1;">
+            <div style="font-size: 20px; font-weight: 800; margin-top: 44px; margin-bottom: 4px; text-transform: uppercase; line-height: 1.2; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">{{ user.name }}</div>
+            <div style="font-size: 12px; font-weight: 600; opacity: 0.9; margin-bottom: 16px; font-family: 'JetBrains Mono', monospace;">@{{ user.username }}</div>
+
+            <div style="display: flex; justify-content: center; gap: 8px; margin-bottom: 24px;">
+              <span style="background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.3);">{{ user.category if user.category else 'Participant' }} | {% if team_names and user.team in team_names %}{{ team_names[user.team] }}{% else %}{{ user.team or '—' }}{% endif %}</span>
+              {% if user.team %}
+              <span style="background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.3);"></span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid rgba(255,255,255,0.2); padding-top: 16px; display: flex; justify-content: space-between; align-items: flex-end; position: relative; z-index: 1; margin-top: auto;">
+            <div>
+              <div style="font-size: 8px; text-transform: uppercase; font-weight: 700; opacity: 0.8; margin-bottom: 2px;">Member Code</div>
+              <div style="font-size: 18px; font-weight: 900; font-family: 'JetBrains Mono', monospace; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">{{ user.member_code if user.member_code else 'N/A' }}</div>
+            </div>
+
+            <div style="background: white; padding: 4px; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+              <div id="id-card-qrcode"></div>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="downloadIDCard()" id="downloadBtn" class="scanner-btn" style="max-width: 320px; margin-top: 24px;">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Download ID Card
+        </button>
+      </div>
+    </div>
+
+    <div id="results_hub" class="profile-tab"></div>
+
+  </div></div><div id="viewDetailsModal" class="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title" id="viewProgName">Program Info</h3>
+      <button onclick="closeViewDetailsModal()" class="modal-close" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <div class="modal-field-label">📌 Topic / Subject</div>
+        <div class="modal-field-value" id="viewProgTopic">Any Topic</div>
+      </div>
+      <div>
+        <div class="modal-field-label">⏱ Time Allowed</div>
+        <div class="modal-time-chip">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"/></svg>
+          <span id="viewProgTime">Standard Time</span>
+        </div>
+      </div>
+      <div>
+        <div class="modal-field-label">📜 Rules & Guidelines</div>
+        <div class="modal-rules" id="viewProgDesc">No specific guidelines provided.</div>
+      </div>
+      <button onclick="closeViewDetailsModal()" class="modal-confirm-btn">Got it!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // QR Code init (For both Profile and ID Card)
+  document.addEventListener("DOMContentLoaded", function() {
+
+    // Get member code (fallback to NO-CODE if empty)
+    const studentCode = "{{ user.member_code if user.member_code else 'NO-CODE' }}";
+
+    // 1. Profile Left Column QR
+    const qrContainer = document.getElementById("qrcode");
+    if (qrContainer) {
+      qrContainer.innerHTML = "";
+      new QRCode(qrContainer, {
+        text: studentCode,
+        width: 120, height: 120,
+        colorDark: "#1A1730",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+
+    // 2. Digital ID Card Mini QR
+    const idCardQrContainer = document.getElementById("id-card-qrcode");
+    if (idCardQrContainer) {
+      idCardQrContainer.innerHTML = "";
+      new QRCode(idCardQrContainer, {
+        text: studentCode,
+        width: 46, height: 46,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+      });
+    }
+  });
+
+  // ── ID CARD DOWNLOADER ────────────────────────────────────────
+  function downloadIDCard() {
+    const idCardElement = document.getElementById('id-card-capture');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    const originalText = downloadBtn.innerHTML;
+    downloadBtn.innerHTML = "Generating Image... ⏳";
+    downloadBtn.style.opacity = "0.7";
+    downloadBtn.style.pointerEvents = "none";
+
+    html2canvas(idCardElement, {
+        scale: 3,
+        backgroundColor: null,
+        useCORS: true
+    }).then(canvas => {
+        let link = document.createElement('a');
+        link.download = `{{ user.name }}_IgniteFest_ID.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+
+        downloadBtn.innerHTML = originalText;
+        downloadBtn.style.opacity = "1";
+        downloadBtn.style.pointerEvents = "auto";
+    }).catch(err => {
+        console.error("Error generating ID card:", err);
+        alert("Oops! Something went wrong while saving the ID card.");
+        downloadBtn.innerHTML = originalText;
+        downloadBtn.style.opacity = "1";
+        downloadBtn.style.pointerEvents = "auto";
+    });
+  }
+
+  // Modal
+  function openViewDetailsModal(name, topic, desc, time) {
+    document.getElementById('viewProgName').innerText = name;
+    document.getElementById('viewProgTopic').innerText = topic && topic !== 'None' ? topic : 'Any topic — no restrictions';
+    document.getElementById('viewProgDesc').innerText = desc && desc !== 'None' ? desc : 'No specific guidelines provided.';
+    document.getElementById('viewProgTime').innerText = time && time !== 'None' ? time : 'Standard time';
+    document.getElementById('viewDetailsModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeViewDetailsModal() {
+    document.getElementById('viewDetailsModal').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === e.currentTarget) closeViewDetailsModal();
+  }
+
+  // Tab switching
+  function openProfileTab(tabName, btnEl) {
+    document.querySelectorAll('.profile-tab').forEach(el => {
+      el.classList.remove('active-tab');
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+    const tab = document.getElementById(tabName);
+    if (tab) tab.classList.add('active-tab');
+
+    const leftCol = document.querySelector('aside');
+    const rightCol = document.querySelector('.right-col');
+    const topTabs = document.getElementById('top-tab-bar');
+
+    if (tabName === 'results_hub') {
+      if (leftCol) leftCol.style.display = 'none';
+      topTabs.style.display = 'none';
+    } else {
+      if (leftCol) leftCol.style.display = '';
+      topTabs.style.display = '';
+      if (btnEl) btnEl.classList.add('active');
+    }
+  }
+
+  // Search: Schedule
+  function filterSchedule() {
+    const input = document.getElementById('scheduleSearch').value.toUpperCase();
+    const rows = document.getElementsByClassName('schedule-row');
+    let visible = 0;
+    for (let r of rows) {
+      const code = r.querySelector('.prog-code')?.innerText.toUpperCase() || '';
+      const name = r.querySelector('.prog-name')?.innerText.toUpperCase() || '';
+      const show = code.includes(input) || name.includes(input);
+      r.style.display = show ? '' : 'none';
+      if (show) visible++;
+    }
+    document.getElementById('no-results').style.display = visible === 0 ? 'block' : 'none';
+  }
+
+  // Search: Programs List
+  function filterProgramsList() {
+    const input = document.getElementById('progListSearch').value.toUpperCase();
+    const rows = document.getElementsByClassName('prog-list-row');
+    let visible = 0;
+    for (let r of rows) {
+      const code = r.querySelector('.prog-list-code')?.innerText.toUpperCase() || '';
+      const name = r.querySelector('.prog-list-name')?.innerText.toUpperCase() || '';
+      const show = code.includes(input) || name.includes(input);
+      r.style.display = show ? '' : 'none';
+      if (show) visible++;
+    }
+    document.getElementById('no-prog-results').style.display = visible === 0 ? 'block' : 'none';
+  }
+
+  // Restore active tab from localStorage
+  window.addEventListener('load', function() {
+    const activeTab = localStorage.getItem('activeProfileTab');
+    if (activeTab) {
+      if (activeTab === 'results_hub') {
+        document.getElementById('hidden-result-btn').click();
+      } else {
+        const btn = document.querySelector(`.tab-btn[data-tab="${activeTab}"]`);
+        if (btn) btn.click();
+      }
+      localStorage.removeItem('activeProfileTab');
+    }
+  });
+
+  // Keyboard shortcut: Escape closes modal
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeViewDetailsModal();
+  });
+</script>
+{% endblock %}

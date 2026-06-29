@@ -1,0 +1,1828 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% set p_progs = [] %}
+{% set g_progs = [] %}
+{% set o_progs = [] %}
+{% for p in programs | sort(attribute='code') %}
+    {% if p.code.startswith('P') or p.code.startswith('p') %}
+        {% set _ = p_progs.append(p) %}
+    {% elif p.code.startswith('G') or p.code.startswith('g') %}
+        {% set _ = g_progs.append(p) %}
+    {% else %}
+        {% set _ = o_progs.append(p) %}
+    {% endif %}
+{% endfor %}
+{% set custom_sorted_programs = p_progs + g_progs + o_progs %}
+
+<style>
+    /* Premium UI Scrollbars & Animations */
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+
+    .tab-btn { position: relative; overflow: hidden; }
+    .tab-btn.active { @apply bg-indigo-600 text-white shadow-[0_4px_15px_rgba(79,70,229,0.3)] dark:shadow-[0_4px_15px_rgba(79,70,229,0.2)]; border-color: transparent; }
+    .tab-btn:not(.active) { @apply bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700; }
+
+    .table-header-glass { @apply bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-md; }
+</style>
+
+<div class="mb-8 animate-fade-in-down mt-4">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+        <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-[10px] font-black uppercase tracking-widest mb-3">
+                <span class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+                Control Center
+            </div>
+            <h1 class="text-3xl md:text-4xl font-black text-slate-800 dark:text-white tracking-tight leading-tight">
+                {{ event_info.name | default('Admin') }} Console
+            </h1>
+            <p class="text-slate-500 dark:text-slate-400 text-sm font-medium mt-1">Manage {{ event_info.year | default('') }} events, users, and festival results seamlessly.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ url_for('scanner') }}" class="bg-indigo-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-md hover:bg-indigo-700 hover:shadow-lg transition transform hover:-translate-y-0.5 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" /></svg>
+                Scanner App
+            </a>
+            {% if user is defined and user.name and user.name|lower == 'adiyy' %}
+            <a href="{{ url_for('admin_reset') }}" onclick="return confirm('⚠️ DANGER: This will delete ALL users, scores, and programs. Are you absolutely sure?')" class="bg-white dark:bg-slate-800 border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-red-50 dark:hover:bg-red-900/30 transition flex items-center gap-2 shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                Reset Database
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-8">
+        <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center gap-4 hover:-translate-y-1 transition duration-300 group">
+            <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center font-black text-2xl group-hover:scale-110 transition">{{ users|length if users is defined and users else 0 }}</div>
+            <div><p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Users</p><p class="text-slate-800 dark:text-slate-200 font-black text-base">Members</p></div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center gap-4 hover:-translate-y-1 transition duration-300 group">
+            <div class="w-14 h-14 rounded-2xl bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 flex items-center justify-center font-black text-2xl group-hover:scale-110 transition">{{ programs|length if programs is defined and programs else 0 }}</div>
+            <div><p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Events</p><p class="text-slate-800 dark:text-slate-200 font-black text-base">Scheduled</p></div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center gap-4 hover:-translate-y-1 transition duration-300 group">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-black text-2xl group-hover:scale-110 transition">{{ grouped_scores|length if grouped_scores is defined and grouped_scores else 0 }}</div>
+            <div><p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Scoring</p><p class="text-slate-800 dark:text-slate-200 font-black text-base">Active</p></div>
+        </div>
+        <div class="bg-white dark:bg-slate-800 p-5 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 flex items-center gap-4 hover:-translate-y-1 transition duration-300 group">
+            <div class="w-14 h-14 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center font-black text-2xl group-hover:scale-110 transition">{{ judges|length if judges is defined and judges else 0 }}</div>
+            <div><p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Judges</p><p class="text-slate-800 dark:text-slate-200 font-black text-base">Assigned</p></div>
+        </div>
+    </div>
+</div>
+
+<div class="flex overflow-x-auto hide-scrollbar gap-3 mb-8 pb-2 border-b border-slate-200 dark:border-slate-800 snap-x">
+    <button onclick="openTab('schedule')" class="tab-btn active px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">📅 Schedule</button>
+    <button onclick="openTab('users')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">👥 Users</button>
+    <button onclick="openTab('participants')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">🎤 Participants</button>
+    <button onclick="openTab('scoring')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">🏆 Scoring</button>
+    <button onclick="openTab('judges')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">⚖️ Judges</button>
+    <button onclick="openTab('results')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">📊 Results</button>
+    <button onclick="openTab('control_panel')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">🛡️ Control Panel</button>
+    <button onclick="openTab('notifications')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">🔔 Notify</button>
+    <button onclick="openTab('settings_control')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">⚙️ Settings</button>
+    <button onclick="openTab('helpdesk')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">🚨 Help Desk</button>
+    <button onclick="openTab('audit_logs')" class="tab-btn px-6 py-3 rounded-2xl text-sm font-bold whitespace-nowrap transition-all flex items-center gap-2 snap-start shrink-0">🕵️‍♂️ Audit Logs</button>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="fixed top-6 right-6 z-[110] flex flex-col gap-3 pointer-events-none">
+    {% for category, message in messages %}
+      <div class="px-5 py-4 rounded-2xl shadow-xl text-white font-bold text-sm flex items-center gap-3 animate-fade-in-down pointer-events-auto backdrop-blur-md {% if category == 'error' %}bg-red-500/90 border border-red-400{% elif category == 'success' %}bg-emerald-500/90 border border-emerald-400{% else %}bg-blue-500/90 border border-blue-400{% endif %}">
+        <span>{% if category == 'error' %}⚠️{% else %}✅{% endif %}</span>
+        {{ message }}
+      </div>
+    {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div id="schedule" class="tab-content animate-fade-in-up">
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-1">
+            <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 sticky top-24">
+                <h3 class="font-black text-xl text-slate-800 dark:text-white mb-6 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-500">📅</div>
+                    Manage Event
+                </h3>
+
+                <form method="POST" id="scheduleForm" class="space-y-5">
+                    <input type="hidden" name="action" id="form_action" value="edit_schedule" class="force-uppercase">
+                    <input type="hidden" name="force_update" id="force_update_input" value="false" class="force-uppercase">
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Category</label>
+                        <div class="flex flex-wrap gap-2">
+                            {% for cat in categories %}
+                            <label class="cursor-pointer flex-1 min-w-[80px]">
+                                <input type="radio" name="program_category" value="{{ cat }}" class="peer sr-only" {% if cat == 'general' %}checked{% elif loop.first and 'general' not in categories %}checked{% endif %}>
+                                <div class="peer-checked:bg-indigo-600 peer-checked:text-white bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 rounded-xl py-2.5 text-center text-xs font-bold transition capitalize border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">{{ cat }}</div>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Prog Code</label>
+                            <input type="text" name="program_code" placeholder="e.g. P01" oninput="this.value = this.value.toUpperCase()" required class="force-uppercase w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold uppercase focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white transition">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Date</label>
+                            <input type="date" name="program_date" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white transition cursor-pointer text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Event Name</label>
+                        <input type="text" name="program_name" placeholder="e.g. English Elocution" required class="force-uppercase w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white transition text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Venue Type</label>
+                            <select name="stage_type" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white transition text-sm">
+                                <option value="Stage">Stage</option><option value="Non-Stage">Non-Stage</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Number</label>
+                            <select name="stage_number" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white transition text-sm">
+                                <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Time</label>
+                        <input type="time" name="program_time" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold focus:ring-2 focus:ring-indigo-500 outline-none dark:text-white transition cursor-pointer text-sm">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button type="submit" onclick="setAction('add_schedule')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-xl transition shadow-lg shadow-indigo-200 dark:shadow-none text-xs uppercase tracking-widest active:scale-95">Save</button>
+                        <button type="submit" onclick="setAction('edit_schedule')" class="bg-emerald-500 hover:bg-emerald-600 text-white font-black py-4 rounded-xl transition shadow-lg shadow-emerald-200 dark:shadow-none text-xs uppercase tracking-widest active:scale-95">Update</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="xl:col-span-2">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col h-[750px]">
+                <div class="p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col sm:flex-row justify-between items-center gap-4">
+                    <h3 class="font-black text-slate-800 dark:text-white text-lg">Program List</h3>
+                    <div class="relative w-full sm:w-72">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </span>
+                        <input type="text" id="adminProgSearch" onkeyup="filterAdminPrograms()" placeholder="Search program code or name..." class="block w-full pl-11 pr-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-sm font-bold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 dark:text-slate-200 transition shadow-sm">
+                    </div>
+                </div>
+
+                <div class="flex-grow overflow-y-auto custom-scrollbar">
+                    <table class="w-full text-left text-sm" id="adminProgramsTable">
+                        <thead class="table-header-glass text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black tracking-wider sticky top-0 z-10">
+                            <tr>
+                                <th class="px-6 py-4">Code</th>
+                                <th class="px-6 py-4">Event</th>
+                                <th class="px-6 py-4">Details</th>
+                                <th class="px-6 py-4 text-center">Info</th>
+                                <th class="px-6 py-4 text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                            {% for p in custom_sorted_programs %}
+                            <tr class="admin-prog-row hover:bg-slate-50 dark:hover:bg-slate-700/30 transition duration-150">
+                                <td class="px-6 py-4">
+                                    <span class="font-mono font-black text-indigo-600 dark:text-indigo-400 text-base prog-code-col">{{ p.code }}</span>
+                                    <div class="mt-1">
+                                        {% if p.category == 'general' %}
+                                            <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[9px] font-black uppercase tracking-widest">General</span>
+                                        {% else %}
+                                            <span class="px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-[9px] font-black uppercase tracking-widest">{{ p.category }}</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="font-bold text-slate-800 dark:text-slate-200 text-base mb-1 prog-name-col">{{ p.name }}</div>
+                                    <div class="text-xs text-slate-500 font-medium">{{ p.date }}</div>
+                                </td>
+                                <td class="px-6 py-4">
+                                    <div class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300">
+                                        📍 {{ p.stage }}
+                                    </div>
+                                    <div class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 mt-1">
+                                        ⏰ {{ p.time }}
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-center">
+                                    <button type="button" onclick="openProgDetailsModal('{{ p.code }}', '{{ p.name|replace('\'', '\\\'') }}', '{{ p.topic|replace('\'', '\\\'') }}', '{{ p.description|replace('\'', '\\\'')|replace('\n', '\\n') }}', '{{ p.time_limit|replace('\'', '\\\'') }}')" class="p-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/20 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 rounded-xl transition shadow-sm border border-indigo-100 dark:border-indigo-800/50" title="Edit Guidelines">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                                    </button>
+                                </td>
+                                <td class="px-6 py-4 text-right">
+                                    <form method="POST" onsubmit="return handlePermanentDelete(this, '{{ p.code }}')" class="inline">
+                                        <input type="hidden" name="action" value="delete_program">
+                                        <input type="hidden" name="program_code" value="{{ p.code }}">
+                                        <button type="submit" class="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition border border-transparent hover:border-rose-100 dark:hover:border-rose-800/50" title="Delete">
+                                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr id="noAdminProgRow"><td colspan="5" class="p-10 text-center text-slate-400 font-medium">No programs found. Start by adding one.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <div id="noProgFound" class="hidden text-slate-400 dark:text-slate-500 font-medium text-center py-10">No programs match your search.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="users" class="tab-content hidden animate-fade-in-up">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div class="xl:col-span-4">
+            <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 sticky top-24">
+                <h3 class="font-black text-xl text-slate-800 dark:text-white mb-6 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-purple-50 dark:bg-purple-500/10 flex items-center justify-center text-purple-500">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" /></svg>
+                    </div>
+                    Add User
+                </h3>
+
+                <form method="POST" class="space-y-4">
+                    <input type="hidden" name="action" value="add_user">
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Username</label>
+                            <input name="username" required class=" w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none dark:text-white transition text-sm font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Password</label>
+                            <input name="password" required class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none dark:text-white transition text-sm font-bold">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Full Name</label>
+                        <input name="name" required class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none dark:text-white transition text-sm font-bold">
+                    </div>
+
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Role</label>
+                        <select name="role" id="userRole" onchange="toggleUserFields()" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500 outline-none dark:text-white transition text-sm font-bold">
+                            <option value="student">Student</option>
+                            <option value="leader">Student Leader</option>
+                            <option value="judge">Judge</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                    </div>
+
+                    <div id="studentFields" class="p-5 bg-purple-50/50 dark:bg-purple-900/10 rounded-2xl border border-purple-100 dark:border-purple-800/50 space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-widest mb-2 ml-1">Member Code</label>
+                                <input name="member_code" placeholder="e.g. q01" class="force-uppercase w-full p-3.5 bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700/50 rounded-xl dark:text-white transition focus:ring-2 focus:ring-purple-500 outline-none text-sm font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase tracking-widest mb-2 ml-1">Team</label>
+                                <select name="team" class="w-full p-3.5 bg-white dark:bg-slate-800 border border-purple-200 dark:border-purple-700/50 rounded-xl dark:text-white transition focus:ring-2 focus:ring-purple-500 outline-none text-sm font-bold">
+                                    <option value="">None</option>
+                                    {% for c, n in team_names.items() %}<option value="{{c}}">{{n}} ({{c}})</option>{% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-purple-100 dark:border-purple-800/50">
+                            <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-3 ml-1">Participant Category</label>
+                            <div class="flex flex-wrap gap-2">
+                                {% set cat_count = namespace(value=0) %}
+                                {% for cat in categories %}
+                                    {% if cat != 'general' %}
+                                    <label class="cursor-pointer flex-1 min-w-[80px]">
+                                        <input type="radio" name="user_category" value="{{ cat }}" required class="peer sr-only" {% if cat_count.value == 0 %}checked{% endif %}>
+                                        <div class="peer-checked:bg-purple-600 peer-checked:text-white bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-xl py-3 text-center text-xs font-bold transition capitalize border border-slate-200 dark:border-slate-700 peer-checked:border-purple-500 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-sm">
+                                            {{ cat }}
+                                        </div>
+                                    </label>
+                                    {% set cat_count.value = cat_count.value + 1 %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if cat_count.value == 0 %}
+                                    <div class="w-full p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl text-center">
+                                        <p class="text-[10px] font-bold text-red-500 uppercase tracking-widest">No categories found in Settings!</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-end pt-2">
+                            <label class="flex items-center gap-2.5 cursor-pointer bg-emerald-50 dark:bg-emerald-900/20 px-4 py-2.5 rounded-xl border border-emerald-200 dark:border-emerald-800/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 transition shadow-sm">
+                                <input type="checkbox" name="is_volunteer" class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500 border-emerald-300">
+                                <span class="text-[10px] font-black text-emerald-700 dark:text-emerald-400 uppercase tracking-widest mt-0.5">Make Volunteer?</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button class="w-full bg-slate-900 dark:bg-purple-600 hover:bg-slate-800 dark:hover:bg-purple-700 text-white font-black py-4 rounded-xl transition shadow-lg text-xs uppercase tracking-widest active:scale-95 mt-4">Create User</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="xl:col-span-8">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col h-[800px]">
+                <div class="p-5 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <h3 class="font-black text-slate-800 dark:text-white text-lg">Member Directory</h3>
+                    <div class="relative w-full sm:w-72">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        </span>
+                        <input type="text" id="memberSearch" placeholder="Search name or username..." class="block w-full pl-11 pr-4 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-sm font-bold placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500 dark:text-slate-200 transition shadow-sm">
+                    </div>
+                </div>
+
+                <div class="flex-grow overflow-y-auto custom-scrollbar">
+                    <table class="w-full text-left text-sm" id="memberTable">
+                        <thead class="table-header-glass text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black tracking-wider sticky top-0 z-10">
+                            <tr>
+                                <th class="px-6 py-4">User Details</th>
+                                <th class="px-6 py-4">Role & Access</th>
+                                <th class="px-6 py-4">Team</th>
+                                <th class="px-6 py-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                            {% if users is defined and users %}
+                                {% for u in users %}
+                                <tr class="member-row hover:bg-slate-50 dark:hover:bg-slate-700/30 transition duration-150">
+                                    <td class="px-6 py-4">
+                                        <div class="font-black text-slate-800 dark:text-white text-base user-name">{{ u.name }}</div>
+                                        <div class="text-xs text-slate-500 font-medium mt-0.5">@{{ u.username }}</div>
+                                        <div class="text-xs text-slate-500 font-medium mt-0.5">@{{ u.password }}</div>
+                                        {% if u.member_code %}
+                                        <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-[10px] font-bold text-slate-600 dark:text-slate-300 mt-1.5 border border-slate-200 dark:border-slate-700">
+                                            ID: <span class="font-mono text-indigo-600 dark:text-indigo-400">{{ u.member_code }}</span>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            {% set role_colors = {
+                                                'admin': 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400 border-rose-200 dark:border-rose-800',
+                                                'judge': 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400 border-purple-200 dark:border-purple-800',
+                                                'leader': 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-400 border-indigo-200 dark:border-indigo-800'
+                                            } %}
+                                            {% set r_col = role_colors.get(u.role, 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700') %}
+
+                                            <span class="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest border {{ r_col }}">
+                                                {{ u.role }}
+                                            </span>
+
+                                            {% if u.is_volunteer %}
+                                            <span class="px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 text-[10px] font-black uppercase tracking-widest flex items-center gap-1">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                                                Vol
+                                            </span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        {% if u.team %}
+                                            {% set t_color = team_colors.get(u.team, '#6C4FE8') if team_colors else '#6C4FE8' %}
+                                            <div class="inline-flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                                                <span class="w-2 h-2 rounded-full" style="background-color: {{ t_color }};"></span>
+                                                <span class="font-bold text-sm text-slate-700 dark:text-slate-300">{{ u.team }}</span>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-slate-300 dark:text-slate-600 font-bold">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-6 py-4 text-right">
+                                        <form method="POST" onsubmit="return confirm('Permanently delete {{ u.username }}?')">
+                                            <input type="hidden" name="action" value="delete_user">
+                                            <input type="hidden" name="username_to_delete" value="{{ u.username }}">
+                                            <button class="p-2 text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-900/20 rounded-xl transition border border-transparent hover:border-rose-100 dark:hover:border-rose-800/50" title="Delete User">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr id="noResultsRow"><td colspan="4" class="p-10 text-center text-slate-400 font-medium">No users found. Create one to get started.</td></tr>
+                            {% endif %}
+                            <tr id="emptySearchState" class="hidden"><td colspan="4" class="p-10 text-center text-slate-400 font-medium">No matching members found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="participants" class="tab-content hidden animate-fade-in-up">
+    <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 mb-8">
+        <h3 class="font-black text-xl text-slate-800 dark:text-white mb-6 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-500">🎤</div>
+            Manage Participation
+        </h3>
+
+        <form method="POST" class="space-y-6">
+            <input type="hidden" name="action" value="manage_participants">
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
+
+                <div class="xl:col-span-1 space-y-3">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest ml-1">Select Program</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">🔍</span>
+                        <input type="text" id="partProgSearch" onkeyup="filterPartPrograms()" placeholder="Filter programs..." class="w-full pl-9 pr-3 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:text-white transition font-medium mb-2">
+                    </div>
+                    <select name="prog_code" id="partProgSelect" class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-sm font-bold focus:ring-2 focus:ring-blue-500 outline-none dark:text-white transition shadow-inner h-[120px]" size="4" required>
+                        {% for p in custom_sorted_programs %}
+                            <option value="{{ p.code }}" class="p-2 mb-1 rounded hover:bg-blue-50 dark:hover:bg-blue-900/30">{{ p.code }} - {{ p.name }} ({{ p.type|upper }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="xl:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="p-5 bg-emerald-50/50 dark:bg-emerald-900/10 rounded-2xl border border-emerald-100 dark:border-emerald-800/50">
+                        <label class="block text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mb-4 ml-1 flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg> Add IDs
+                        </label>
+                        <div class="space-y-3">
+                            <input name="mem_code_1" placeholder="Participant Code 1 (e.g. q01)" class="force-uppercase w-full p-3.5 bg-white dark:bg-slate-800 rounded-xl border border-emerald-200 dark:border-emerald-700/50 text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-500 transition dark:text-white shadow-sm">
+                            <input name="mem_code_2" placeholder="Participant Code 2 (Optional)" class="force-uppercase w-full p-3.5 bg-white dark:bg-slate-800 rounded-xl border border-emerald-200 dark:border-emerald-700/50 text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-500 transition dark:text-white shadow-sm">
+                            <input name="mem_code_3" placeholder="Participant Code 3 (Optional)" class="force-uppercase w-full p-3.5 bg-white dark:bg-slate-800 rounded-xl border border-emerald-200 dark:border-emerald-700/50 text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-500 transition dark:text-white shadow-sm">
+                        </div>
+                    </div>
+
+                    <div class="p-5 bg-rose-50/50 dark:bg-rose-900/10 rounded-2xl border border-rose-100 dark:border-rose-900/30 flex flex-col justify-between">
+                        <div>
+                            <label class="block text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-widest mb-4 ml-1 flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12H4" /></svg> Remove ID
+                            </label>
+                            <input name="mem_remove" placeholder="Code to remove" class="force-uppercase w-full p-3.5 bg-white dark:bg-slate-800 rounded-xl border border-rose-200 dark:border-rose-800/50 text-sm font-mono font-bold outline-none focus:ring-2 focus:ring-rose-500 transition dark:text-white shadow-sm">
+                            <p class="text-[10px] text-rose-500/70 mt-3 font-medium leading-relaxed">Entering a code here will remove that participant from the selected program.</p>
+                        </div>
+                        <button class="w-full mt-6 bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white font-black py-4 rounded-xl transition shadow-lg text-xs uppercase tracking-widest active:scale-95">Execute Updates</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col max-h-[800px]">
+        <div class="px-6 py-5 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-50/50 dark:bg-slate-900/50 z-20">
+            <div>
+                <h3 class="font-black text-slate-800 dark:text-white text-lg">Registration Roster</h3>
+                <p class="text-xs text-slate-500 font-medium">All enrolled participants grouped by event.</p>
+            </div>
+            <button onclick="printSection('print-part', 'Event Participants Roster')" class="px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2-2v4h10z" /></svg>
+                Print Roster
+            </button>
+        </div>
+
+        <div id="print-part" class="flex-grow overflow-y-auto custom-scrollbar relative">
+            {% if grouped_participants %}
+            <table class="w-full text-left text-sm border-collapse">
+                <thead class="table-header-glass text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black tracking-wider sticky top-0 z-10">
+                    <tr>
+                        <th class="px-6 py-4">Event Details</th>
+                        <th class="px-6 py-4 text-center border-l border-slate-200/50 dark:border-slate-700/50">Chest No</th>
+                        <th class="px-6 py-4 border-l border-slate-200/50 dark:border-slate-700/50">Team</th>
+                        <th class="px-6 py-4 border-l border-slate-200/50 dark:border-slate-700/50">Participant Name & Code</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 bg-white dark:bg-slate-800">
+                    {% for p_code, data in grouped_participants.items() %}
+                        {% for entry in data.entries %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition duration-150">
+                            {% if loop.index==1 %}
+                                <td class="px-6 py-4 align-top bg-slate-50/50 dark:bg-slate-900/30 border-b-0" rowspan="{{ data.entries|length }}">
+                                    <div class="font-mono font-black text-indigo-600 dark:text-indigo-400 text-base mb-1">{{ p_code }}</div>
+                                    <div class="font-bold text-slate-800 dark:text-slate-200">{{ data.name }}</div>
+                                </td>
+                            {% endif %}
+
+                            <td class="px-6 py-4 text-center align-middle border-l border-slate-100 dark:border-slate-700/50">
+                                {% if entry.code_letter %}
+                                    <div class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 font-black text-lg border border-indigo-100 dark:border-indigo-500/30 shadow-sm">{{ entry.code_letter }}</div>
+                                {% else %}
+                                    <span class="text-slate-300 dark:text-slate-600 font-black text-xl">-</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="px-6 py-4 align-middle border-l border-slate-100 dark:border-slate-700/50">
+                                {% set t_color = team_colors.get(entry.team, '#6C4FE8') if team_colors else '#6C4FE8' %}
+                                <div class="inline-flex items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                                    <span class="w-2 h-2 rounded-full" style="background-color: {{ t_color }};"></span>
+                                    <span class="font-bold text-sm text-slate-700 dark:text-slate-300">{% if team_names and entry.team in team_names %}{{ team_names[entry.team] }}{% else %}{{ entry.team }}{% endif %}</span>
+                                </div>
+                            </td>
+
+                            <td class="px-6 py-4 align-middle border-l border-slate-100 dark:border-slate-700/50">
+                                <div class="font-bold text-slate-800 dark:text-white text-base">{{ entry.student_name }}</div>
+                                <div class="inline-block mt-1 px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-bold text-slate-500 dark:text-slate-400">ID: {{ entry.member_code }}</div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+                <div class="flex flex-col items-center justify-center py-20 opacity-60">
+                    <div class="text-6xl mb-4">📭</div>
+                    <div class="text-slate-500 font-medium">No participants registered yet.</div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div id="scoring" class="tab-content hidden animate-fade-in-up">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <div class="lg:col-span-2 bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
+            <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiLz4KPC9zdmc+')] opacity-20"></div>
+
+            <h3 class="font-black text-xl text-white mb-6 flex items-center gap-3 relative z-10">
+                <span class="w-3 h-3 bg-emerald-400 rounded-full animate-pulse"></span> Backstage Live Totals
+            </h3>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 relative z-10">
+                {% for team, score in admin_team_totals.items() %}
+                {% set t_color = team_colors.get(team, '#6C4FE8') if team_colors else '#6C4FE8' %}
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 text-center transform hover:scale-105 transition duration-300" style="border-bottom: 3px solid {{ t_color }};">
+                    <div class="text-[10px] text-indigo-200 font-black uppercase tracking-widest mb-1">{{ team_names[team] if team in team_names else team }}</div>
+                    <div class="text-4xl font-black drop-shadow-md">{{ score }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-emerald-100 dark:border-emerald-900/30 shadow-sm flex flex-col items-center justify-center text-center">
+            <div class="w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-500 flex items-center justify-center mb-4 border border-emerald-100 dark:border-emerald-500/20 shadow-inner">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+            </div>
+            <h3 class="font-black text-slate-800 dark:text-white text-xl mb-2">Ready to Grade?</h3>
+            <p class="text-xs text-slate-500 mb-6">Enter scores directly below.</p>
+            <button onclick="document.getElementById('score_entry_section').scrollIntoView({behavior: 'smooth'})" class="w-full py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-black uppercase tracking-widest text-xs transition shadow-lg shadow-emerald-200 dark:shadow-none active:scale-95">Jump to Form</button>
+        </div>
+    </div>
+
+    <div id="score_entry_section" class="bg-white dark:bg-slate-800 p-8 sm:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 max-w-5xl mx-auto mb-10 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-emerald-400 to-teal-500"></div>
+
+        <h3 class="font-black text-2xl text-slate-800 dark:text-white mb-8 flex items-center gap-3">
+            <div class="p-2 bg-emerald-50 dark:bg-emerald-500/10 rounded-lg text-emerald-500">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg>
+            </div>
+            Add New Score <span class="text-sm font-bold text-emerald-500 bg-emerald-50 dark:bg-emerald-900/30 px-3 py-1 rounded-full border border-emerald-200 dark:border-emerald-800 ml-2 uppercase tracking-widest">Auto-Calc</span>
+        </h3>
+
+        <form method="POST" class="space-y-8" id="scoreForm">
+            <input type="hidden" name="action" id="score_action" value="add_score">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 dark:bg-slate-900/50 p-6 rounded-2xl border border-slate-100 dark:border-slate-700">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Event Code</label>
+                    <input type="text" id="score_prog_code" name="score_prog_code" placeholder="e.g. P01" required
+                           class="Add New Score w-full p-4 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 rounded-xl font-mono text-xl font-black uppercase focus:border-emerald-500 outline-none transition dark:text-white shadow-sm"
+                           oninput="toggleScoreInputs(this)">
+                </div>
+
+                <div>
+                    <div id="input_individual">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Select Participant</label>
+                        <select name="score_mem_code" id="score_mem_code_select" class="w-full p-4 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 rounded-xl text-sm font-bold focus:border-emerald-500 outline-none transition dark:text-white shadow-sm">
+                            <option value="" disabled selected>-- Enter Event Code First --</option>
+                        </select>
+                    </div>
+                    <div id="input_general" class="hidden">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Select Team</label>
+                        <select name="ts_team" class="w-full p-4 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 rounded-xl text-sm font-bold focus:border-emerald-500 outline-none transition dark:text-white shadow-sm" disabled>
+                            {% for c,n in team_names.items() %}<option value="{{c}}">{{n}} ({{c}})</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-6">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 text-center">Rank</label>
+                    <select name="score_rank" id="score_rank" onchange="calculateAutoScore()" class="w-full p-4 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-center font-bold text-lg focus:border-emerald-500 outline-none transition dark:text-white shadow-sm">
+                        <option value="" selected>-</option><option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 text-center">Grade</label>
+                    <select name="score_grade" id="score_grade" onchange="calculateAutoScore()" class="w-full p-4 bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 rounded-xl text-center font-bold text-lg focus:border-emerald-500 outline-none transition dark:text-white shadow-sm">
+                        <option value="" selected>-</option><option value="A">A</option><option value="B">B</option><option value="C">C</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mb-2 text-center">Final Score</label>
+                    <input type="number" name="score_value" id="score_value" placeholder="0" required class="w-full p-4 bg-emerald-50 dark:bg-emerald-900/20 border-2 border-emerald-300 dark:border-emerald-700 rounded-xl text-center font-black text-2xl text-emerald-700 dark:text-emerald-400 focus:border-emerald-500 outline-none transition shadow-inner">
+                </div>
+            </div>
+
+            <button class="w-full bg-slate-900 dark:bg-emerald-600 text-white font-black uppercase tracking-widest text-sm py-5 rounded-xl hover:bg-slate-800 dark:hover:bg-emerald-500 transition shadow-xl active:scale-[0.98]">
+                Save Score to Database
+            </button>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-8">
+        <div class="xl:col-span-1">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col h-[700px]">
+                <div class="p-6 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 z-10">
+                    <h3 class="font-black text-slate-800 dark:text-white text-lg">Publish Control</h3>
+                    <p class="text-xs font-medium text-slate-500 mt-1">Make results visible to users.</p>
+                </div>
+
+                <div class="flex-grow overflow-y-auto custom-scrollbar">
+                    <table class="w-full text-left text-sm">
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50">
+                            {% for p in custom_sorted_programs %}
+                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                                <td class="p-4">
+                                    <div class="font-bold text-slate-800 dark:text-slate-200 text-sm mb-1"><span class="font-mono text-indigo-500 mr-1">{{ p.code }}</span> {{ p.name }}</div>
+                                    <div class="text-[9px] font-black uppercase tracking-widest text-slate-400">{{ p.category }}</div>
+                                </td>
+                                <td class="p-4 text-right">
+                                    <form method="POST" class="m-0">
+                                        <input type="hidden" name="action" value="toggle_publish"><input type="hidden" name="program_code" value="{{ p.code }}">
+                                        {% if p.is_published %}
+                                            <input type="hidden" name="new_status" value="0">
+                                            <button class="text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800/50 px-3 py-2 rounded-lg hover:bg-rose-100 transition w-[90px] text-center">Hide</button>
+                                        {% else %}
+                                            <input type="hidden" name="new_status" value="1">
+                                            <button class="text-[10px] font-black uppercase tracking-widest text-white bg-emerald-500 px-3 py-2 rounded-lg hover:bg-emerald-600 transition w-[90px] text-center shadow-md">Publish</button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="xl:col-span-2">
+            <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col h-[700px]">
+                <div class="p-5 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-center gap-4 bg-slate-50/50 dark:bg-slate-900/50 z-10">
+                    <div>
+                        <h3 class="font-black text-slate-800 dark:text-white text-lg">Official Score Sheet</h3>
+                        <p class="text-xs font-medium text-slate-500 mt-1">All recorded database entries.</p>
+                    </div>
+                    <button onclick="printSection('print-score', 'Master Score Sheet')" class="px-4 py-2.5 bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/50 rounded-xl text-xs font-black uppercase tracking-widest hover:bg-indigo-100 transition shadow-sm flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2-2v4h10z" /></svg>
+                        Print Sheet
+                    </button>
+                </div>
+
+                <div id="print-score" class="flex-grow overflow-y-auto custom-scrollbar relative">
+                    {% if grouped_scores %}
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead class="table-header-glass text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black tracking-wider sticky top-0 z-10 border-b border-slate-200 dark:border-slate-700">
+                            <tr>
+                                <th class="px-6 py-4">Event</th>
+                                <th class="px-4 py-4 text-center border-l border-slate-200/50 dark:border-slate-700/50">R</th>
+                                <th class="px-6 py-4 border-l border-slate-200/50 dark:border-slate-700/50">Participant</th>
+                                <th class="px-4 py-4 text-center border-l border-slate-200/50 dark:border-slate-700/50">G</th>
+                                <th class="px-6 py-4 text-right border-l border-slate-200/50 dark:border-slate-700/50">Total</th>
+                                <th class="px-4 py-4 text-center border-l border-slate-200/50 dark:border-slate-700/50 hide-on-print">Del</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 bg-white dark:bg-slate-800">
+                            {% for p_code, data in grouped_scores.items() %}
+                                {% for entry in data.entries %}
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition duration-150">
+                                    {% if loop.index==1 %}
+                                        <td class="px-6 py-4 align-top bg-slate-50/50 dark:bg-slate-900/30 border-b-0" rowspan="{{ data.entries|length }}">
+                                            <div class="font-mono font-black text-indigo-600 dark:text-indigo-400 text-base mb-1">{{ p_code }}</div>
+                                            <div class="font-bold text-slate-800 dark:text-slate-200 text-sm mb-2">{{ data.name }}</div>
+                                            {% if data.is_published %}
+                                                <span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 text-[9px] font-black uppercase tracking-widest border border-emerald-200 dark:border-emerald-800/50">Live</span>
+                                            {% else %}
+                                                <span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-500 dark:bg-slate-700 text-[9px] font-black uppercase tracking-widest">Draft</span>
+                                            {% endif %}
+                                        </td>
+                                    {% endif %}
+                                    <td class="px-4 py-4 text-center align-middle font-black text-slate-800 dark:text-slate-200 border-l border-slate-100 dark:border-slate-700/50">
+                                        {% if entry.rank == 1 %}1{% elif entry.rank == 2 %}2{% elif entry.rank == 3 %}3{% else %}-{% endif %}
+                                    </td>
+                                    <td class="px-6 py-4 align-middle border-l border-slate-100 dark:border-slate-700/50">
+                                        {% if entry.type == 'general' %}
+                                            {% set t_color = team_colors.get(entry.team, '#6C4FE8') if team_colors else '#6C4FE8' %}
+                                            <span class="font-bold text-sm" style="color: {{ t_color }};">Team {{ team_names[entry.team] }}</span>
+                                        {% else %}
+                                            <div class="font-bold text-slate-800 dark:text-white text-sm">{{ entry.student_name }}</div>
+                                            <div class="inline-block mt-1 px-2 py-0.5 bg-slate-100 dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 text-[10px] font-mono font-bold text-slate-500">ID: {{ entry.member_code }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-4 py-4 text-center align-middle font-black text-slate-600 dark:text-slate-300 border-l border-slate-100 dark:border-slate-700/50">{{ entry.grade or '-' }}</td>
+                                    <td class="px-6 py-4 text-right align-middle border-l border-slate-100 dark:border-slate-700/50">
+                                        <div class="font-black text-xl text-emerald-600 dark:text-emerald-400">{{ entry.score }}</div>
+                                    </td>
+                                    <td class="px-4 py-4 text-center align-middle border-l border-slate-100 dark:border-slate-700/50 hide-on-print">
+                                        <form method="POST" onsubmit="return confirm('Delete this score?')" class="m-0">
+                                            <input type="hidden" name="action" value="delete_score"><input type="hidden" name="score_type" value="{{ entry.type }}"><input type="hidden" name="del_prog_code" value="{{ p_code }}"><input type="hidden" name="del_mem_code" value="{{ entry.member_code }}">
+                                            <button class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/20 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-900/50 hover:text-rose-600 transition flex items-center justify-center mx-auto border border-rose-200 dark:border-rose-800/50">✕</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% else %}
+                        <div class="flex flex-col items-center justify-center py-20 opacity-60">
+                            <div class="text-6xl mb-4">📭</div>
+                            <div class="text-slate-500 font-medium">No scores recorded yet.</div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="judges" class="tab-content hidden animate-fade-in-up">
+    <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 mb-8">
+        <h3 class="font-black text-xl text-slate-800 dark:text-white mb-6 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center text-amber-500">⚖️</div>
+            Assign Judges to Events
+        </h3>
+        <form method="POST" class="flex flex-col md:flex-row gap-4 items-end">
+            <input type="hidden" name="action" value="assign_judge">
+            <div class="w-full md:w-5/12">
+                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Event</label>
+                <select name="program_code" required class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none dark:text-white font-bold text-sm focus:ring-2 focus:ring-amber-500 transition shadow-inner">
+                    <option value="" disabled selected>Select Program</option>
+                    {% for p in custom_sorted_programs %}
+                        <option value="{{ p.code }}">{{ p.code }} - {{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="w-full md:w-5/12">
+                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Judge Panelist</label>
+                <select name="judge_username" required class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl outline-none dark:text-white font-bold text-sm focus:ring-2 focus:ring-amber-500 transition shadow-inner">
+                    <option value="" disabled selected>Select Judge</option>
+                    {% for j in judges %}<option value="{{ j.username }}">{{ j.name }} (@{{ j.username }})</option>{% endfor %}
+                </select>
+            </div>
+            <button class="w-full md:w-2/12 bg-amber-500 text-slate-900 px-6 py-4 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-amber-600 transition shadow-lg active:scale-95">Assign</button>
+        </form>
+    </div>
+
+    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col max-h-[600px]">
+        <div class="px-6 py-5 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 z-10">
+            <h3 class="font-black text-slate-800 dark:text-white text-lg">Current Assignments</h3>
+        </div>
+        <div class="flex-grow overflow-y-auto custom-scrollbar relative">
+            <table class="w-full text-left text-sm border-collapse">
+                <thead class="table-header-glass text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black tracking-wider sticky top-0 z-10 border-b border-slate-200 dark:border-slate-700">
+                    <tr><th class="px-6 py-4">Program Details</th><th class="px-6 py-4 border-l border-slate-200/50 dark:border-slate-700/50">Assigned Judge</th><th class="px-6 py-4 text-right border-l border-slate-200/50 dark:border-slate-700/50">Action</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 bg-white dark:bg-slate-800">
+                    {% for a in assignments %}
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition duration-150">
+                        <td class="px-6 py-4">
+                            <span class="font-mono font-black text-indigo-600 dark:text-indigo-400 mr-2">{{ a.program_code }}</span>
+                            <span class="font-bold text-slate-800 dark:text-slate-200">{{ a.prog_name }}</span>
+                        </td>
+                        <td class="px-6 py-4 border-l border-slate-100 dark:border-slate-700/50">
+                            <div class="font-bold text-slate-800 dark:text-white">{{ a.judge_name }}</div>
+                            <div class="text-xs text-slate-400 font-mono mt-0.5">@{{ a.judge_username }}</div>
+                        </td>
+                        <td class="px-6 py-4 text-right border-l border-slate-100 dark:border-slate-700/50">
+                            <form method="POST" onsubmit="return confirm('Revoke this assignment?')" class="m-0 inline">
+                                <input type="hidden" name="action" value="remove_judge">
+                                <input type="hidden" name="assignment_id" value="{{ a.id }}">
+                                <button class="text-[10px] font-black uppercase tracking-widest text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-900/20 border border-rose-200 dark:border-rose-800/50 px-3 py-2 rounded-lg hover:bg-rose-100 transition shadow-sm">Revoke</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="p-10 text-center text-slate-400 font-medium">No active judge assignments found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="results" class="tab-content hidden animate-fade-in-up">
+    <div class="bg-gradient-to-br from-indigo-900 via-slate-900 to-indigo-900 rounded-3xl p-10 text-center mb-10 relative overflow-hidden shadow-2xl">
+        <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiLz4KPC9zdmc+')] opacity-20"></div>
+
+        <div class="relative z-10 max-w-2xl mx-auto">
+            <h2 class="text-3xl md:text-5xl font-black text-white mb-4 tracking-tight drop-shadow-lg">Publish Grand Results</h2>
+            <p class="text-indigo-200 mb-8 font-medium leading-relaxed">Running this action will calculate all currently published scores, apply any active minus marks, and update the global leaderboard on the homepage for everyone to see.</p>
+
+            <a href="{{ url_for('calculate_results') }}" class="inline-flex items-center justify-center gap-3 bg-gradient-to-r from-amber-400 to-orange-500 text-slate-900 px-10 py-5 rounded-2xl font-black text-sm uppercase tracking-widest shadow-[0_10px_30px_rgba(245,158,11,0.4)] hover:shadow-[0_15px_40px_rgba(245,158,11,0.6)] hover:-translate-y-1 transition transform active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                Sync & Publish Live
+            </a>
+        </div>
+    </div>
+
+    <div class="mb-10">
+        <h2 class="font-black text-2xl text-slate-800 dark:text-white mb-6 flex items-center gap-3 px-2">
+            <div class="w-8 h-8 rounded-lg bg-indigo-100 dark:bg-indigo-500/20 text-indigo-500 flex items-center justify-center">📊</div>
+            Category Standings
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for cat in categories %}
+            <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 border border-slate-100 dark:border-slate-700 shadow-sm relative overflow-hidden group hover:shadow-md transition">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-slate-50 dark:bg-slate-700/50 rounded-full group-hover:scale-110 transition duration-500 ease-out z-0"></div>
+
+                <h3 class="font-black text-xl text-slate-800 dark:text-slate-200 mb-5 relative z-10 uppercase tracking-widest">{{ cat }}</h3>
+                <div class="space-y-2 relative z-10">
+                    {% for team_key, team_name in team_names.items() %}
+                    {% set t_color = team_colors.get(team_key, '#6C4FE8') if team_colors else '#6C4FE8' %}
+                    <div class="flex justify-between items-center p-3.5 bg-slate-50 dark:bg-slate-900/50 rounded-xl border border-transparent hover:border-slate-200 dark:hover:border-slate-600 transition" style="border-left: 3px solid {{ t_color }};">
+                        <span class="font-bold text-slate-700 dark:text-slate-300">{{ team_name }}</span>
+                        <span class="font-black text-lg text-indigo-600 dark:text-indigo-400">{{ category_scores[cat].get(team_key, 0) }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div>
+        <h2 class="font-black text-2xl text-slate-800 dark:text-white mb-6 flex items-center gap-3 px-2">
+            <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-500/20 text-amber-500 flex items-center justify-center">⭐</div>
+            Individual Top Scorers
+        </h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {% for cat in categories %}
+            {% if cat != 'general' %}
+            <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col max-h-[500px]">
+                <div class="px-6 py-5 bg-slate-50/80 dark:bg-slate-900/80 border-b border-slate-100 dark:border-slate-700 z-10">
+                    <h3 class="font-black text-slate-800 dark:text-white text-lg uppercase tracking-wider">{{ cat }}</h3>
+                </div>
+                <div class="flex-grow overflow-y-auto custom-scrollbar relative">
+                    <table class="w-full text-left text-sm border-collapse">
+                        <thead class="table-header-glass text-slate-500 dark:text-slate-400 text-[10px] uppercase font-black tracking-wider sticky top-0 z-10 border-b border-slate-200 dark:border-slate-700">
+                            <tr><th class="px-6 py-4">Rnk</th><th class="px-6 py-4 border-l border-slate-200/50 dark:border-slate-700/50">Star Performer</th><th class="px-6 py-4 text-right border-l border-slate-200/50 dark:border-slate-700/50">Pts</th></tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 bg-white dark:bg-slate-800">
+                            {% if ind_leaderboard is defined and ind_leaderboard[cat] %}
+                                {% for row in ind_leaderboard[cat] %}
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                                    <td class="px-6 py-4 font-black text-slate-400 text-base">
+                                        {% if loop.index == 1 %}🥇{% elif loop.index == 2 %}🥈{% elif loop.index == 3 %}🥉{% else %}#{{ loop.index }}{% endif %}
+                                    </td>
+                                    <td class="px-6 py-4 border-l border-slate-100 dark:border-slate-700/50">
+                                        <div class="font-bold text-slate-800 dark:text-white text-base">{{ row.name }}</div>
+                                        <div class="inline-flex items-center gap-1.5 mt-1">
+                                            <span class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-700 rounded text-[9px] font-mono font-bold text-slate-500">ID:{{ row.member_code }}</span>
+                                            {% set t_color = team_colors.get(row.team, '#6C4FE8') if team_colors else '#6C4FE8' %}
+                                            <span class="text-[10px] font-bold" style="color: {{ t_color }};">• Team {{ team_names[row.team] if row.team in team_names else row.team }}</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-right font-black text-xl text-indigo-600 dark:text-indigo-400 border-l border-slate-100 dark:border-slate-700/50">{{ row.total_score }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr><td colspan="3" class="p-10 text-center text-slate-400 font-medium">No {{ cat }} scores posted yet.</td></tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div id="control_panel" class="tab-content hidden animate-fade-in-up">
+    <div class="mb-10">
+        <h2 class="text-2xl font-black text-slate-800 dark:text-white mb-2 flex items-center gap-3 px-2">
+            <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 text-emerald-500 flex items-center justify-center">🛡️</div>
+            Volunteer Access Control
+        </h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 font-medium px-2 mb-6">Manage scanner app permissions, stage limits, and promote members to volunteers.</p>
+
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div class="xl:col-span-1">
+                <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 sticky top-24">
+                    <h3 class="font-black text-lg text-slate-800 dark:text-white mb-5 flex items-center gap-2">Promote User</h3>
+                    <form method="POST" class="space-y-4">
+                        <input type="hidden" name="action" value="promote_volunteer">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Username or Code</label>
+                            <input type="text" name="volunteer_identifier" placeholder="e.g. q01 or adiyy" required class="force-uppercase w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold outline-none dark:text-white transition focus:border-emerald-500 shadow-inner text-sm">
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black px-6 py-4 rounded-xl transition shadow-lg active:scale-95 text-xs uppercase tracking-widest mt-2">Grant Volunteer Access</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="xl:col-span-2">
+                <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col max-h-[500px]">
+                    <div class="flex-grow overflow-y-auto custom-scrollbar relative">
+                        <table class="w-full text-left border-collapse min-w-[600px]">
+                            <thead class="table-header-glass text-slate-500 dark:text-slate-400 uppercase text-[10px] font-black tracking-wider sticky top-0 z-10 border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="px-6 py-4">Volunteer Profile</th>
+                                    <th class="px-6 py-4 text-center border-l border-slate-200/50 dark:border-slate-700/50">Scanner Status</th>
+
+                                    <th class="px-6 py-4 text-center border-l border-slate-200/50 dark:border-slate-700/50">Stage Access</th>
+
+                                    <th class="px-6 py-4 text-right border-l border-slate-200/50 dark:border-slate-700/50">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-700/50 bg-white dark:bg-slate-800 text-sm">
+                                {% for vol in volunteers %}
+                                <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition duration-150">
+                                    <td class="px-6 py-4">
+                                        <div class="font-bold text-slate-800 dark:text-white text-base">{{ vol.name }}</div>
+                                        <div class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">@{{ vol.username }} {% if vol.member_code %} • Code: {{ vol.member_code }}{% endif %}</div>
+                                    </td>
+
+                                    <td class="px-6 py-4 text-center border-l border-slate-100 dark:border-slate-700/50">
+                                        {% if vol.can_scan == 1 %}
+                                            <span class="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-800/50 text-emerald-600 dark:text-emerald-400 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Active
+                                            </span>
+                                        {% else %}
+                                            <span class="inline-flex items-center gap-1.5 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-800/50 text-rose-600 dark:text-rose-400 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Blocked
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="px-6 py-4 text-center border-l border-slate-100 dark:border-slate-700/50">
+                                        <form method="POST" class="m-0 flex justify-center">
+                                            <input type="hidden" name="action" value="update_vol_stage">
+                                            <input type="hidden" name="vol_username" value="{{ vol.username }}">
+                                            <select name="assigned_stage" onchange="this.form.submit()" class="p-2 border border-slate-200 dark:border-slate-600 rounded-lg bg-slate-50 dark:bg-slate-900 text-[10px] font-bold outline-none cursor-pointer text-slate-700 dark:text-slate-300 focus:border-emerald-500 transition shadow-inner uppercase tracking-wider">
+                                                <option value="All" {% if vol.assigned_stage == 'All' or not vol.assigned_stage %}selected{% endif %}>All Stages</option>
+                                                {% for stg in unique_stages %}
+                                                    <option value="{{ stg }}" {% if vol.assigned_stage == stg %}selected{% endif %}>{{ stg }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </form>
+                                    </td>
+                                    <td class="px-6 py-4 border-l border-slate-100 dark:border-slate-700/50">
+                                        <div class="flex items-center justify-end gap-2">
+                                            <form action="{{ url_for('toggle_scan_access', username=vol.username) }}" method="POST" class="m-0">
+                                                {% if vol.can_scan == 1 %}
+                                                    <button type="submit" onclick="return confirm('Block scanning access?');" class="bg-white dark:bg-slate-800 hover:bg-orange-50 text-orange-600 dark:text-orange-400 border border-slate-200 dark:border-slate-600 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-sm">Block</button>
+                                                {% else %}
+                                                    <button type="submit" class="bg-indigo-50 dark:bg-indigo-500/10 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30 px-3 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-sm">Allow</button>
+                                                {% endif %}
+                                            </form>
+                                            <form method="POST" class="m-0" onsubmit="return confirm('Remove {{ vol.name }} from Volunteers?');">
+                                                <input type="hidden" name="action" value="revoke_volunteer">
+                                                <input type="hidden" name="vol_username" value="{{ vol.username }}">
+                                                <button type="submit" class="bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/20 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50 w-8 h-8 rounded-xl flex items-center justify-center transition shadow-sm" title="Revoke Role">✕</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr><td colspan="4" class="p-10 text-center text-slate-400 font-medium">No volunteers assigned yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-8">
+        <h2 class="text-2xl font-black text-slate-800 dark:text-white mb-6 flex items-center gap-3 px-2">
+            <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-500/20 text-blue-500 flex items-center justify-center">💾</div>
+            Data Center
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <a href="{{ url_for('download_db') }}" class="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:-translate-y-1 text-slate-800 dark:text-slate-200 p-6 rounded-3xl flex flex-col items-center justify-center gap-3 transition duration-300 group">
+                <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-500 group-hover:scale-110 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" /></svg>
+                </div>
+                <div class="text-center">
+                    <span class="font-black text-sm block">Full Database Backup</span>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">.db SQLite File</span>
+                </div>
+            </a>
+
+            <a href="{{ url_for('export_scores_csv') }}" class="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:-translate-y-1 text-slate-800 dark:text-slate-200 p-6 rounded-3xl flex flex-col items-center justify-center gap-3 transition duration-300 group">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-500 group-hover:scale-110 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                </div>
+                <div class="text-center">
+                    <span class="font-black text-sm block">Export All Scores</span>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">.csv Excel File</span>
+                </div>
+            </a>
+
+            <a href="{{ url_for('export_participants_csv') }}" class="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md hover:-translate-y-1 text-slate-800 dark:text-slate-200 p-6 rounded-3xl flex flex-col items-center justify-center gap-3 transition duration-300 group">
+                <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-500 group-hover:scale-110 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                </div>
+                <div class="text-center">
+                    <span class="font-black text-sm block">Export Participants</span>
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest mt-1 block">.csv Excel File</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <a href="{{ url_for('print_score_sheets') }}" target="_blank" class="bg-gradient-to-r from-slate-800 to-slate-900 dark:from-slate-700 dark:to-slate-800 text-white p-6 rounded-3xl font-black text-sm uppercase tracking-widest transition shadow-lg hover:shadow-xl hover:-translate-y-1 flex items-center justify-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2-2v4h10z" /></svg>
+            Generate Blank Score Sheets
+        </a>
+        <a href="{{ url_for('schedule_check') }}" class="bg-gradient-to-r from-indigo-600 to-indigo-700 text-white p-6 rounded-3xl font-black text-sm uppercase tracking-widest transition shadow-lg hover:shadow-xl hover:-translate-y-1 flex items-center justify-center gap-3">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            Analyze Schedule Clashes
+        </a>
+    </div>
+</div>
+
+<div id="notifications" class="tab-content hidden animate-fade-in-up">
+    <div class="max-w-3xl mx-auto space-y-8">
+
+        <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 p-8 sm:p-10 relative overflow-hidden">
+            <div class="absolute top-0 right-0 -mr-10 -mt-10 w-40 h-40 rounded-full bg-blue-500/10 blur-3xl pointer-events-none"></div>
+
+            <div class="flex items-center gap-4 mb-8 relative z-10">
+                <div class="p-3.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-2xl shadow-sm border border-blue-100 dark:border-blue-800/50">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" /></svg>
+                </div>
+                <div>
+                    <h3 class="font-black text-2xl text-slate-800 dark:text-white">Live Broadcast</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">Push an instant notification to all user devices.</p>
+                </div>
+            </div>
+
+            <form method="POST" class="space-y-6 relative z-10">
+                <input type="hidden" name="action" value="send_notification">
+                <div>
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 ml-1">Message Content</label>
+                    <textarea name="notif_message" rows="5" placeholder="Type your critical update or announcement here..." required
+                        class="w-full p-5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none dark:text-white resize-none transition-all placeholder-slate-400 shadow-inner"></textarea>
+                </div>
+                <button class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-2xl transition shadow-lg shadow-blue-200 dark:shadow-none flex items-center justify-center gap-2 transform active:scale-95 uppercase tracking-widest text-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 rotate-90" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                    Send Push Notification
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-slate-900 text-white p-8 sm:p-10 rounded-3xl shadow-xl border border-slate-800 relative overflow-hidden">
+            <h3 class="text-xl font-black text-amber-400 mb-2 flex items-center gap-3">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Breaking News Ticker
+            </h3>
+            <p class="text-xs text-slate-400 mb-6 font-medium">Type custom announcements here. They will instantly scroll at the bottom of all screens.</p>
+
+            <form method="POST" class="flex flex-col sm:flex-row gap-3 relative z-10">
+                <input type="hidden" name="action" value="add_ticker">
+                <input type="text" name="ticker_message" placeholder="e.g. Stage 3 programs will resume shortly..." required
+                       class="flex-1 p-4 bg-slate-800 border border-slate-700 rounded-xl outline-none text-white text-sm focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition shadow-inner font-bold">
+                <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-black px-8 py-4 rounded-xl text-xs uppercase tracking-widest transition shadow-lg active:scale-95 whitespace-nowrap">Flash It ⚡</button>
+            </form>
+
+            <div class="mt-6 space-y-2 max-h-[180px] overflow-y-auto custom-scrollbar pr-2 relative z-10">
+                {% for msg in ticker_messages %}
+                <div class="flex justify-between items-center bg-slate-800/80 p-3 rounded-xl border border-slate-700/50 text-sm hover:bg-slate-800 transition">
+                    <span class="truncate flex-1 pr-4 text-slate-300 font-medium">{{ msg.message }}</span>
+                    <form method="POST" class="m-0" onsubmit="return confirm('Remove this breaking news?');">
+                        <input type="hidden" name="action" value="delete_ticker">
+                        <input type="hidden" name="ticker_id" value="{{ msg.id }}">
+                        <button type="submit" class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-500 hover:bg-rose-500 hover:text-white transition bg-slate-900/50">✕</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-rose-100 dark:border-rose-900/30 p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div>
+                    <h3 class="font-black text-rose-600 dark:text-rose-400 flex items-center gap-2 mb-1 text-lg">Danger Zone</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">Permanently delete all previous push notification history.</p>
+                </div>
+                <form method="POST" onsubmit="return confirm('⚠️ Are you sure you want to clear ALL notifications? This cannot be undone.')" class="m-0">
+                    <input type="hidden" name="action" value="clear_notifications">
+                    <button class="w-full sm:w-auto px-6 py-3 bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/20 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 border border-transparent dark:border-rose-900/50 active:scale-95">
+                        Clear History
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="settings_control" class="tab-content hidden animate-fade-in-up">
+    <div class="max-w-6xl mx-auto space-y-8">
+        <div class="mb-4">
+            <h2 class="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3 px-2">
+                <div class="w-8 h-8 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center">⚙️</div>
+                System Settings
+            </h2>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
+            <h3 class="font-black text-lg text-slate-800 dark:text-white mb-2">Event Branding</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-8 font-medium">Change the festival name, year, and tagline displayed across the website UI.</p>
+
+            <form method="POST" class="grid grid-cols-1 md:grid-cols-12 gap-5 items-end">
+                <input type="hidden" name="action" value="update_event_info">
+                <div class="md:col-span-4">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Event Name</label>
+                    <input type="text" name="event_name" value="{{ event_info.name }}" required class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold outline-none dark:text-white transition focus:ring-2 focus:ring-indigo-500 text-sm shadow-inner">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Year</label>
+                    <input type="text" name="event_year" value="{{ event_info.year }}" required class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold outline-none dark:text-white transition focus:ring-2 focus:ring-indigo-500 text-sm shadow-inner text-center">
+                </div>
+                <div class="md:col-span-4">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Tagline</label>
+                    <input type="text" name="event_tagline" value="{{ event_info.tagline }}" class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold outline-none dark:text-white transition focus:ring-2 focus:ring-indigo-500 text-sm shadow-inner">
+                </div>
+                <button class="bg-slate-900 dark:bg-indigo-600 text-white px-5 py-3.5 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-800 dark:hover:bg-indigo-700 shadow-md transition active:scale-95 md:col-span-2">Save</button>
+            </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
+            <h3 class="font-black text-lg text-slate-800 dark:text-white mb-2">Registration Lock Window</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-8 font-medium">Set the exact dates and times when Team Leaders are allowed to add or remove participants.</p>
+
+            <form method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-5 items-end">
+                <input type="hidden" name="action" value="update_edit_window">
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Opens At</label>
+                    <input type="datetime-local" name="edit_start" value="{{ edit_start }}" required class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold outline-none dark:text-white transition focus:ring-2 focus:ring-indigo-500 cursor-pointer text-sm shadow-inner">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Closes At</label>
+                    <input type="datetime-local" name="edit_end" value="{{ edit_end }}" required class="w-full p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold outline-none dark:text-white transition focus:ring-2 focus:ring-indigo-500 cursor-pointer text-sm shadow-inner">
+                </div>
+                <button class="bg-slate-900 dark:bg-indigo-600 text-white px-5 py-3.5 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-slate-800 dark:hover:bg-indigo-700 shadow-md transition active:scale-95">Update</button>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+            <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
+                <h3 class="font-black text-lg text-slate-800 dark:text-white mb-6">Manage Teams & Colors</h3>
+                <form method="POST" class="flex gap-3 mb-8">
+                    <input type="hidden" name="action" value="add_team">
+                    <input type="color" name="team_color" value="#6C4FE8" title="Pick Team Color" required class="w-12 h-[52px] p-1 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl cursor-pointer shadow-inner">
+
+                    <input type="text" name="team_letter" placeholder="Code (e.g. A)" required class="w-1/4 p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl uppercase font-black outline-none dark:text-white transition focus:ring-2 focus:ring-indigo-500 text-sm shadow-inner text-center">
+                    <input type="text" name="team_name" placeholder="Team Name" required class="flex-1 p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl uppercase font-black outline-none dark:text-white transition focus:ring-2 focus:ring-indigo-500 text-sm shadow-inner">
+                    <button class="w-12 bg-indigo-600 text-white rounded-xl font-black text-xl hover:bg-indigo-700 shadow-md transition active:scale-95">+</button>
+                </form>
+                <div class="space-y-3 max-h-[250px] overflow-y-auto custom-scrollbar pr-2">
+                    {% for code, name in team_names.items() %}
+                    {% set t_color = team_colors.get(code, '#6C4FE8') if team_colors else '#6C4FE8' %}
+                    <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700" style="border-left: 4px solid {{ t_color }};">
+                        <div class="font-bold text-slate-700 dark:text-slate-200 text-sm flex items-center gap-3">
+                            <span class="w-8 h-8 inline-flex items-center justify-center rounded-lg font-black text-white shadow-sm" style="background-color: {{ t_color }};">{{ code }}</span>
+                            {{ name }}
+                        </div>
+                        <form method="POST" onsubmit="return confirm('Remove team {{ name }}?');" class="m-0">
+                            <input type="hidden" name="action" value="remove_team">
+                            <input type="hidden" name="team_letter" value="{{ code }}">
+                            <button class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30 transition">✕</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
+                <h3 class="font-black text-lg text-slate-800 dark:text-white mb-6">Manage Categories</h3>
+                <form method="POST" class="flex gap-3 mb-8">
+                    <input type="hidden" name="action" value="add_category">
+                    <input type="text" name="category_name" placeholder="Category (e.g. Sub-Junior)" required class="w-3/4 p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl lowercase font-bold outline-none dark:text-white transition focus:ring-2 focus:ring-emerald-500 text-sm shadow-inner">
+                    <button class="w-1/4 bg-emerald-500 text-white rounded-xl font-black text-xl hover:bg-emerald-600 shadow-md transition active:scale-95">+</button>
+                </form>
+                <div class="space-y-3 max-h-[250px] overflow-y-auto custom-scrollbar pr-2">
+                    {% for cat in categories %}
+                    <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700">
+                        <div class="font-bold text-slate-700 dark:text-slate-200 capitalize text-sm">{{ cat }}</div>
+                        {% if cat != 'general' %}
+                        <form method="POST" onsubmit="return confirm('Remove category {{ cat }}?');" class="m-0">
+                            <input type="hidden" name="action" value="remove_category">
+                            <input type="hidden" name="category_name" value="{{ cat }}">
+                            <button class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-900/30 transition">✕</button>
+                        </form>
+                        {% else %}
+                        <span class="text-[9px] text-slate-500 font-black uppercase tracking-widest bg-slate-200 dark:bg-slate-800 px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-600">Locked</span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 p-8 sm:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-indigo-500 to-purple-500"></div>
+            <h3 class="font-black text-xl text-slate-800 dark:text-white mb-2 ml-2">Automated Scoring Rules</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-8 font-medium ml-2">Define point values. The system automatically calculates Total Score = (Rank + Grade).</p>
+
+            <form method="POST">
+                <input type="hidden" name="action" value="update_scoring">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8 ml-2">
+
+                    <div class="bg-slate-50 dark:bg-slate-900/50 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <h4 class="font-black text-indigo-600 dark:text-indigo-400 mb-6 uppercase tracking-widest text-sm">Individual Events</h4>
+                        <div class="grid grid-cols-2 gap-8">
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Rank Points</p>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">1st Rank</label><input type="number" name="ind_r1" value="{{ scoring_rules.individual.rank['1'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-indigo-500 text-center font-black dark:text-white shadow-inner"></div>
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">2nd Rank</label><input type="number" name="ind_r2" value="{{ scoring_rules.individual.rank['2'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-indigo-500 text-center font-black dark:text-white shadow-inner"></div>
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">3rd Rank</label><input type="number" name="ind_r3" value="{{ scoring_rules.individual.rank['3'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-indigo-500 text-center font-black dark:text-white shadow-inner"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Grade Points</p>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">A Grade</label><input type="number" name="ind_ga" value="{{ scoring_rules.individual.grade['A'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-indigo-500 text-center font-black dark:text-white shadow-inner"></div>
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">B Grade</label><input type="number" name="ind_gb" value="{{ scoring_rules.individual.grade['B'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-indigo-500 text-center font-black dark:text-white shadow-inner"></div>
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">C Grade</label><input type="number" name="ind_gc" value="{{ scoring_rules.individual.grade['C'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-indigo-500 text-center font-black dark:text-white shadow-inner"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 dark:bg-slate-900/50 p-6 sm:p-8 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-sm">
+                        <h4 class="font-black text-purple-600 dark:text-purple-400 mb-6 uppercase tracking-widest text-sm">General Events</h4>
+                        <div class="grid grid-cols-2 gap-8">
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Rank Points</p>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">1st Rank</label><input type="number" name="gen_r1" value="{{ scoring_rules.general.rank['1'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-purple-500 text-center font-black dark:text-white shadow-inner"></div>
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">2nd Rank</label><input type="number" name="gen_r2" value="{{ scoring_rules.general.rank['2'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-purple-500 text-center font-black dark:text-white shadow-inner"></div>
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">3rd Rank</label><input type="number" name="gen_r3" value="{{ scoring_rules.general.rank['3'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-purple-500 text-center font-black dark:text-white shadow-inner"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Grade Points</p>
+                                <div class="space-y-3">
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">A Grade</label><input type="number" name="gen_ga" value="{{ scoring_rules.general.grade['A'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-purple-500 text-center font-black dark:text-white shadow-inner"></div>
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">B Grade</label><input type="number" name="gen_gb" value="{{ scoring_rules.general.grade['B'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-purple-500 text-center font-black dark:text-white shadow-inner"></div>
+                                    <div class="flex items-center justify-between"><label class="text-sm font-bold text-slate-700 dark:text-slate-300">C Grade</label><input type="number" name="gen_gc" value="{{ scoring_rules.general.grade['C'] }}" class="w-16 p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-600 outline-none focus:border-purple-500 text-center font-black dark:text-white shadow-inner"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="w-full ml-2 bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-700 text-white font-black uppercase tracking-widest text-xs py-4 rounded-2xl transition shadow-lg active:scale-95">Save Scoring Matrix</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="helpdesk" class="tab-content hidden animate-fade-in-up">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+        <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
+            <h3 class="text-xl font-black text-slate-800 dark:text-white mb-6 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center">📩</div>
+                Incoming Reports
+            </h3>
+            <div class="space-y-4 max-h-[600px] overflow-y-auto custom-scrollbar pr-2">
+                {% for t in tickets %}
+                <div class="p-5 rounded-2xl border transition {% if t.status == 'open' %}bg-rose-50/50 border-rose-200 dark:bg-rose-900/10 dark:border-rose-900/30{% else %}bg-slate-50/50 border-slate-200 dark:bg-slate-800/50 dark:border-slate-700{% endif %}">
+                    <div class="flex justify-between items-start mb-3">
+                        <div>
+                            <span class="inline-block bg-slate-800 dark:bg-slate-700 text-white px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-widest mb-1.5">Team {{ t.sender_team }}</span>
+                            <div class="font-bold text-slate-800 dark:text-white text-base">{{ t.subject }}</div>
+                        </div>
+                        {% if t.status == 'open' %}
+                            <form method="POST" class="m-0">
+                                <input type="hidden" name="action" value="resolve_ticket"><input type="hidden" name="ticket_id" value="{{ t.id }}">
+                                <button type="submit" class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg text-[10px] font-black uppercase tracking-wider transition shadow-sm active:scale-95">Resolve</button>
+                            </form>
+                        {% else %}
+                            <span class="px-3 py-1 bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-400 rounded-lg text-[10px] font-black uppercase tracking-wider">Resolved</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{{ t.message }}</p>
+                    {% if t.image_url %}
+                        <a href="{{ url_for('static', filename='uploads/' + t.image_url) }}" target="_blank" class="inline-block mt-4 px-4 py-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-indigo-100 transition shadow-sm border border-indigo-100 dark:border-indigo-800/50">📷 View Proof</a>
+                    {% endif %}
+                </div>
+                {% else %}
+                <div class="text-center py-16 opacity-60">
+                    <div class="text-5xl mb-3">☕</div>
+                    <p class="text-slate-400 dark:text-slate-500 font-medium">No tickets or reports pending.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="space-y-8">
+            <div class="bg-rose-50 dark:bg-rose-900/10 p-6 sm:p-8 rounded-3xl shadow-sm border border-rose-200 dark:border-rose-900/30">
+                <h3 class="text-xl font-black text-rose-800 dark:text-rose-400 mb-6 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center">⚠️</div>
+                    Add Minus Mark
+                </h3>
+                <form method="POST" enctype="multipart/form-data" class="space-y-5">
+                    <input type="hidden" name="action" value="add_minus_mark">
+                    <div class="grid grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-[10px] font-black text-rose-700 dark:text-rose-400 uppercase tracking-widest mb-2 ml-1">Team</label>
+                            <select name="team" required class="w-full p-3.5 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/50 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none dark:text-white font-bold text-sm shadow-inner">
+                                {% for c, n in team_names.items() %}<option value="{{c}}">{{n}} ({{c}})</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-rose-700 dark:text-rose-400 uppercase tracking-widest mb-2 ml-1">Penalty Points</label>
+                            <input type="number" name="points" min="1" placeholder="e.g. 5" required class="w-full p-3.5 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/50 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none dark:text-white font-black text-rose-600 text-sm shadow-inner text-center">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-rose-700 dark:text-rose-400 uppercase tracking-widest mb-2 ml-1">Reason</label>
+                        <input type="text" name="reason" placeholder="e.g. Rule violation" required class="w-full p-3.5 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/50 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none dark:text-white text-sm shadow-inner">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-rose-700 dark:text-rose-400 uppercase tracking-widest mb-2 ml-1">Attach Proof (Opt)</label>
+                        <input type="file" name="image" accept="image/*" class="w-full p-2.5 bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-800/50 rounded-xl outline-none dark:text-white text-sm font-medium">
+                    </div>
+                    <button type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-4 rounded-xl transition shadow-lg active:scale-95 text-xs uppercase tracking-widest">Save as Draft</button>
+                </form>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700">
+                <h3 class="font-black text-lg text-slate-800 dark:text-white mb-4">Pending & Active Penalties</h3>
+                <div class="space-y-4 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
+                    {% for m in minus_marks %}
+                    <div class="p-5 rounded-2xl border transition flex flex-col gap-3 {% if m.is_published %}bg-rose-50/50 dark:bg-rose-900/10 border-rose-200 dark:border-rose-900/30{% else %}bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700{% endif %}">
+                        <div class="flex justify-between items-center">
+                            <div class="font-black text-slate-800 dark:text-white text-base">Team {{ m.team }} <span class="text-rose-600 ml-2">-{{ m.points }} Pts</span></div>
+                            <form method="POST" onsubmit="return confirm('Delete this penalty forever?');" class="m-0">
+                                <input type="hidden" name="action" value="delete_minus_mark"><input type="hidden" name="mm_id" value="{{ m.id }}">
+                                <button type="submit" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-rose-100 hover:text-rose-600 transition">✕</button>
+                            </form>
+                        </div>
+                        <p class="text-sm text-slate-600 dark:text-slate-400 font-medium">{{ m.reason }}</p>
+                        <div class="flex justify-between items-center pt-3 mt-1 border-t border-slate-200 dark:border-slate-700">
+                            {% if m.image_url %}
+                                <a href="{{ url_for('static', filename='uploads/' + m.image_url) }}" target="_blank" class="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 hover:underline">View Proof</a>
+                            {% else %}
+                                <span class="text-[10px] text-slate-400 uppercase tracking-widest font-bold">No Image</span>
+                            {% endif %}
+                            <form method="POST" class="m-0">
+                                <input type="hidden" name="action" value="toggle_minus_publish"><input type="hidden" name="mm_id" value="{{ m.id }}">
+                                {% if m.is_published %}
+                                    <input type="hidden" name="new_status" value="0"><button class="px-3 py-1.5 bg-rose-100 text-rose-700 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-rose-200 transition">Unpublish</button>
+                                {% else %}
+                                    <input type="hidden" name="new_status" value="1"><button class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-slate-800 transition">Publish</button>
+                                {% endif %}
+                            </form>
+                        </div>
+                    </div>
+                    {% else %}
+                    <p class="text-sm text-slate-400 font-medium text-center py-6">No minus marks assigned.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="audit_logs" class="tab-content hidden animate-fade-in-up">
+    <div class="max-w-5xl mx-auto">
+        <div class="bg-white dark:bg-slate-800 p-8 sm:p-10 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 relative overflow-hidden">
+
+            <div class="absolute top-0 right-0 w-32 h-32 bg-slate-100 dark:bg-slate-700/30 rounded-full blur-3xl -mt-10 -mr-10 pointer-events-none"></div>
+
+            <div class="flex items-center gap-4 mb-8 relative z-10">
+                <div class="p-4 bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-inner">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.956 11.956 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+                </div>
+                <div>
+                    <h3 class="font-black text-2xl text-slate-800 dark:text-white tracking-tight">Security Audit Logs</h3>
+                    <p class="text-xs font-bold text-slate-500 dark:text-slate-400 mt-1 tracking-widest uppercase">System Activity Tracker (Last 100 Actions)</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-900/50 p-6 rounded-2xl border border-slate-100 dark:border-slate-700/50 max-h-[600px] overflow-y-auto custom-scrollbar relative z-10">
+                {% if audit_logs %}
+                <div class="relative pl-6 border-l-2 border-slate-200 dark:border-slate-700 space-y-8 py-4">
+                    {% for log in audit_logs %}
+                    <div class="relative group">
+                        <div class="absolute -left-[31px] top-1 w-4 h-4 rounded-full border-4 border-slate-50 dark:border-slate-900 shadow-sm transition-colors duration-300
+                            {% if 'DELETE' in log.action_type %} bg-red-500
+                            {% elif 'SCORE' in log.action_type %} bg-emerald-500
+                            {% elif 'MINUS' in log.action_type %} bg-orange-500
+                            {% else %} bg-indigo-500 {% endif %}">
+                        </div>
+
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 group-hover:shadow-md transition">
+                            <div class="flex flex-wrap justify-between items-start gap-2 mb-2">
+                                <span class="text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                                    {{ log.action_type }}
+                                </span>
+                                <span class="text-[10px] font-bold text-slate-400">{{ log.timestamp }}</span>
+                            </div>
+                            <p class="text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed">
+                                <span class="font-black text-indigo-600 dark:text-indigo-400">@{{ log.username }}</span>
+                                {{ log.details }}
+                            </p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-16 opacity-60">
+                    <div class="text-5xl mb-4">🛡️</div>
+                    <p class="text-sm font-bold text-slate-500 dark:text-slate-400">No security logs recorded yet.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="mb-10 animate-fade-in-up mt-12">
+        <div class="flex items-center justify-between px-2 mb-6">
+            <div>
+                <h2 class="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-rose-100 dark:bg-rose-500/20 text-rose-500 flex items-center justify-center">🐛</div>
+                    Developer Error Console
+                </h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">Live tracking of Python & Flask Exceptions (Last 50 errors).</p>
+            </div>
+            <form method="POST" class="m-0" onsubmit="return confirm('Clear all error logs?');">
+                <input type="hidden" name="action" value="clear_error_logs">
+                <button type="submit" class="bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-900/20 dark:text-rose-400 dark:hover:bg-rose-900/40 border border-rose-200 dark:border-rose-900/50 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition shadow-sm flex items-center gap-2">
+                    🗑️ Clear Logs
+                </button>
+            </form>
+        </div>
+
+        <div class="bg-[#0f172a] rounded-3xl shadow-xl border border-slate-700/50 overflow-hidden">
+            <div class="bg-slate-900 px-4 py-3 border-b border-slate-800 flex items-center gap-2">
+                <div class="flex gap-1.5">
+                    <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                </div>
+                <span class="text-[10px] text-slate-500 font-mono font-bold uppercase tracking-widest ml-4">Terminal_App.py_Errors</span>
+            </div>
+
+            <div class="p-6 max-h-[600px] overflow-y-auto custom-scrollbar">
+                {% if py_errors %}
+                    <div class="space-y-6">
+                        {% for err in py_errors %}
+                        <div class="group relative bg-slate-900/50 rounded-2xl border border-slate-700/50 overflow-hidden hover:border-rose-500/50 transition duration-300">
+                            <div class="p-4 border-b border-slate-800 flex flex-wrap justify-between items-start gap-4">
+                                <div>
+                                    <span class="inline-block bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2.5 py-1 rounded-md text-[10px] font-black font-mono tracking-widest mb-2 shadow-sm">{{ err.error_type }}</span>
+                                    <h4 class="text-white font-bold text-sm">{{ err.error_message }}</h4>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-slate-400 text-[10px] font-mono mb-1">{{ err.timestamp }}</p>
+                                    <p class="text-indigo-400 text-[10px] font-mono break-all max-w-xs">{{ err.url }}</p>
+                                </div>
+                            </div>
+                            <div class="p-4 bg-[#0a0f1a] overflow-x-auto custom-scrollbar">
+                                <pre class="text-[11px] font-mono text-emerald-400/80 leading-relaxed">{{ err.traceback_data }}</pre>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="flex flex-col items-center justify-center py-16 opacity-50">
+                        <span class="text-5xl mb-4">✨</span>
+                        <p class="text-emerald-500 font-mono text-sm font-bold">No Errors Found. System is running perfectly!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+        <div class="animate-fade-in-up">
+            <div class="flex items-center justify-between px-2 mb-6">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-500/20 text-blue-500 flex items-center justify-center">⚙️</div>
+                        System Health & Maintenance
+                    </h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">Monitor server performance and backup your database safely.</p>
+                </div>
+            </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <div class="lg:col-span-2 bg-white dark:bg-slate-800 p-8 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl -mt-10 -mr-10 pointer-events-none"></div>
+
+                <div class="flex justify-between items-center mb-6 relative z-10">
+                    <h3 class="font-black text-lg text-slate-800 dark:text-white flex items-center gap-2">Live Server Status</h3>
+                    <span class="inline-flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-800/50 text-emerald-600 dark:text-emerald-400 px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-sm">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Online & Healthy
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 relative z-10">
+                    <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/50 text-center transition hover:border-blue-300 dark:hover:border-blue-700">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Database Size</p>
+                        <p class="text-2xl font-black text-slate-800 dark:text-white">{{ db_size }} <span class="text-xs text-slate-500 font-bold">MB</span></p>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/50 text-center transition hover:border-blue-300 dark:hover:border-blue-700">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Total Entries</p>
+                        <p class="text-2xl font-black text-slate-800 dark:text-white">{{ tot_parts }}</p>
+                    </div>
+                    <div class="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/50 text-center transition hover:border-blue-300 dark:hover:border-blue-700">
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Scores Saved</p>
+                        <p class="text-2xl font-black text-slate-800 dark:text-white">{{ tot_scores }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-1 bg-gradient-to-br from-indigo-600 to-purple-700 p-8 rounded-3xl shadow-lg border border-indigo-500 relative overflow-hidden text-white flex flex-col justify-center text-center transition transform hover:-translate-y-1">
+                <div class="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl -mt-10 -mr-10 pointer-events-none"></div>
+
+                <div class="text-4xl mb-3 drop-shadow-md relative z-10">💾</div>
+                <h3 class="font-black text-xl mb-2 tracking-tight relative z-10">Secure Backup</h3>
+                <p class="text-[11px] text-indigo-100 font-medium mb-6 opacity-90 leading-relaxed relative z-10">Download a complete copy of the database. Do this daily for safety.</p>
+                <a href="{{ url_for('backup_database') }}" class="w-full bg-white text-indigo-700 font-black py-3.5 rounded-2xl transition shadow-[0_8px_20px_rgba(0,0,0,0.2)] tracking-widest text-xs uppercase hover:bg-slate-50 active:scale-95 flex items-center justify-center gap-2 relative z-10">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    Download .DB File
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="mb-10 animate-fade-in-up mt-12">
+        <div class="flex items-center justify-between px-2 mb-6">
+            <div>
+                <h2 class="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-red-100 dark:bg-red-500/20 text-red-600 flex items-center justify-center">🚨</div>
+                    Security & Emergency Controls
+                </h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 font-medium mt-1">Manage system lockouts and track suspicious login attempts.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <div class="lg:col-span-1 bg-slate-900 rounded-3xl p-8 shadow-2xl border-2 {% if maintenance_mode %}border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.3)]{% else %}border-slate-700{% endif %} flex flex-col items-center text-center justify-center relative overflow-hidden transition-all duration-500">
+                <div class="absolute top-0 left-0 w-full h-3 bg-[repeating-linear-gradient(45deg,#ef4444,#ef4444_10px,#0f172a_10px,#0f172a_20px)] opacity-50"></div>
+
+                <h3 class="text-white font-black text-xl mb-2 tracking-widest uppercase">Emergency Kill Switch</h3>
+                <p class="text-xs text-slate-400 font-bold mb-8">Locks the entire system instantly. Only Admin can access.</p>
+
+                <form method="POST" class="m-0" onsubmit="return confirm('{% if maintenance_mode %}Disable Maintenance Mode? The site will be live again.{% else %}WARNING: Engage Kill Switch? All users will be locked out immediately!{% endif %}');">
+                    <input type="hidden" name="action" value="toggle_maintenance">
+
+                    <button type="submit" class="relative group outline-none">
+                        <div class="w-24 h-24 rounded-full flex items-center justify-center shadow-[inset_0_10px_20px_rgba(0,0,0,0.5)] border-[6px] transition-all duration-300
+                            {% if maintenance_mode %}bg-red-600 border-red-800 shadow-[0_0_40px_rgba(239,68,68,0.6)]{% else %}bg-slate-800 border-slate-950{% endif %}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 {% if maintenance_mode %}text-white animate-pulse{% else %}text-red-500{% endif %} group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                        </div>
+                    </button>
+                </form>
+                <p class="mt-6 text-[10px] font-black uppercase tracking-widest {% if maintenance_mode %}text-red-500{% else %}text-slate-500{% endif %}">
+                    Status: {% if maintenance_mode %}System Locked 🛑{% else %}System Normal 🟢{% endif %}
+                </p>
+            </div>
+
+            <div class="lg:col-span-2 bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden flex flex-col h-[300px]">
+                <div class="bg-slate-50 dark:bg-slate-900/80 px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center shrink-0">
+                    <h3 class="font-black text-slate-800 dark:text-white text-sm uppercase tracking-widest flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span> Failed Login Attempts
+                    </h3>
+                </div>
+
+                <div class="flex-grow overflow-y-auto custom-scrollbar">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-white dark:bg-slate-800 text-slate-400 text-[10px] uppercase font-black tracking-widest sticky top-0 border-b border-slate-100 dark:border-slate-700">
+                            <tr>
+                                <th class="px-6 py-3">Timestamp</th>
+                                <th class="px-6 py-3">IP Address</th>
+                                <th class="px-6 py-3">Attempted Username</th>
+                                <th class="px-6 py-3 text-right">Threat Level</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-50 dark:divide-slate-700/50">
+                            {% for login in failed_logins %}
+                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                                <td class="px-6 py-4 font-mono text-xs text-slate-500">{{ login.timestamp }}</td>
+                                <td class="px-6 py-4 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">{{ login.ip_address }}</td>
+                                <td class="px-6 py-4 font-bold text-rose-600 dark:text-rose-400">@{{ login.attempted_username }}</td>
+                                <td class="px-6 py-4 text-right">
+                                    <span class="bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-widest border border-orange-200 dark:border-orange-800/50">Suspicious</span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="p-8 text-center text-emerald-500 font-bold text-sm">No suspicious logins detected.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+<div id="progDetailsModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[150] flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-800 rounded-[2rem] w-full max-w-lg overflow-hidden shadow-2xl border border-slate-100 dark:border-slate-700 animate-fade-in-up">
+        <div class="p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-900/50">
+            <h3 class="font-black text-xl text-slate-800 dark:text-white flex items-center gap-3">
+                <span class="text-2xl">📝</span> <span id="modalProgName">Edit Details</span>
+            </h3>
+            <button onclick="closeProgDetailsModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-slate-200 dark:bg-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white transition font-bold text-lg">✕</button>
+        </div>
+        <form method="POST" class="p-8 space-y-6">
+            <input type="hidden" name="action" value="update_program_details">
+            <input type="hidden" name="prog_code" id="modalProgCode">
+
+            <div>
+                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Subject / Topic (വിഷയം)</label>
+                <input type="text" name="topic" id="modalProgTopic" placeholder="e.g. Nature, Independence..." class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none dark:text-white text-sm font-bold focus:ring-2 focus:ring-indigo-500 transition shadow-inner">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Time Allowed (സമയം)</label>
+                <input type="text" name="time_limit" id="modalProgTime" placeholder="e.g. 5 Minutes" class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none dark:text-white text-sm font-bold focus:ring-2 focus:ring-indigo-500 transition shadow-inner">
+            </div>
+
+            <div>
+                <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Detailed Rules / Guidelines</label>
+                <textarea name="description" id="modalProgDesc" rows="4" placeholder="Enter full rules and descriptions here..." class="w-full p-4 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl outline-none dark:text-white text-sm font-medium focus:ring-2 focus:ring-indigo-500 transition shadow-inner resize-none custom-scrollbar"></textarea>
+            </div>
+
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 rounded-xl transition shadow-lg active:scale-95 uppercase tracking-widest text-xs mt-4">Save Guidelines</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const participantsMap = {{ participants_map | tojson | safe }};
+    const scoringRulesMap = {{ scoring_rules | tojson | safe }};
+
+    function openTab(n) {
+        document.querySelectorAll('.tab-content').forEach(x => x.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+
+        const targetTab = document.getElementById(n);
+        if(targetTab) targetTab.classList.remove('hidden');
+
+        const targetBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => b.getAttribute('onclick').includes(n));
+        if(targetBtn) {
+            targetBtn.classList.add('active');
+            targetBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+        localStorage.setItem('activeAdminTab', n);
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedTab = localStorage.getItem('activeAdminTab') || 'schedule';
+        openTab(savedTab);
+        toggleUserFields();
+    });
+
+    // Filtering Functions
+    function filterAdminPrograms() {
+        const input = document.getElementById('adminProgSearch').value.toUpperCase();
+        const rows = document.querySelectorAll('.admin-prog-row');
+        let hasResults = false;
+        rows.forEach(row => {
+            const code = row.querySelector('.prog-code-col').innerText.toUpperCase();
+            const name = row.querySelector('.prog-name-col').innerText.toUpperCase();
+            if (code.includes(input) || name.includes(input)) { row.style.display = ''; hasResults = true; }
+            else { row.style.display = 'none'; }
+        });
+        document.getElementById('noProgFound').classList.toggle('hidden', hasResults || rows.length === 0);
+    }
+
+    function filterPartPrograms() {
+        const input = document.getElementById('partProgSearch').value.toUpperCase();
+        const options = document.getElementById('partProgSelect').options;
+        for (let i = 1; i < options.length; i++) {
+            options[i].style.display = options[i].text.toUpperCase().includes(input) ? '' : 'none';
+        }
+    }
+
+    document.getElementById('memberSearch').addEventListener('input', function(e) {
+        const term = e.target.value.toLowerCase();
+        const rows = document.querySelectorAll('.member-row');
+        let hasResults = false;
+        rows.forEach(row => {
+            if (row.innerText.toLowerCase().includes(term)) { row.classList.remove('hidden'); hasResults = true; }
+            else { row.classList.add('hidden'); }
+        });
+        const emptyState = document.getElementById('emptySearchState');
+        if (emptyState) emptyState.classList.toggle('hidden', hasResults);
+    });
+
+    // Form Logic
+    function setAction(actionName) { document.getElementById('form_action').value = actionName; }
+
+    function toggleUserFields() {
+        const role = document.getElementById('userRole').value;
+        const fields = document.getElementById('studentFields');
+        if (role === 'student' || role === 'leader') fields.classList.remove('hidden');
+        else fields.classList.add('hidden');
+    }
+
+    // Scoring Logic
+    function toggleScoreInputs(input) {
+        const code = input.value.trim().toUpperCase();
+        const actionField = document.getElementById('score_action');
+        const divInd = document.getElementById('input_individual');
+        const divGen = document.getElementById('input_general');
+        const dropdown = document.getElementById('score_mem_code_select');
+
+        if (code.startsWith('G')) {
+            actionField.value = 'add_team_score';
+            divInd.classList.add('hidden'); dropdown.disabled = true;
+            divGen.classList.remove('hidden'); divGen.querySelector('select').disabled = false;
+        } else {
+            actionField.value = 'add_score';
+            divGen.classList.add('hidden'); divGen.querySelector('select').disabled = true;
+            divInd.classList.remove('hidden'); dropdown.disabled = false;
+            dropdown.innerHTML = '<option value="" disabled selected>Select Participant</option>';
+            if (participantsMap[code]) {
+                participantsMap[code].forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.code; opt.innerText = `${p.code} - ${p.name}`;
+                    dropdown.appendChild(opt);
+                });
+            } else {
+                dropdown.innerHTML = `<option value="" disabled selected>No participants found for ${code}</option>`;
+            }
+        }
+        calculateAutoScore();
+    }
+
+    function calculateAutoScore() {
+        const progCodeInput = document.getElementById('score_prog_code');
+        const rankSelect = document.getElementById('score_rank');
+        const gradeSelect = document.getElementById('score_grade');
+        const scoreInput = document.getElementById('score_value');
+
+        if (!progCodeInput || !rankSelect || !gradeSelect || !scoreInput) return;
+        const progCode = progCodeInput.value.trim().toUpperCase();
+        if (!progCode) return;
+
+        let type = progCode.startsWith('G') ? 'general' : 'individual';
+        let rules = scoringRulesMap[type];
+        if (!rules) return;
+
+        let total = 0;
+        if (rankSelect.value && rules.rank[rankSelect.value]) total += parseInt(rules.rank[rankSelect.value]);
+        if (gradeSelect.value && rules.grade[gradeSelect.value]) total += parseInt(rules.grade[gradeSelect.value]);
+
+        if (rankSelect.value || gradeSelect.value) {
+            scoreInput.value = total;
+            scoreInput.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-100', 'dark:bg-emerald-900/40');
+            setTimeout(() => scoreInput.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-100', 'dark:bg-emerald-900/40'), 500);
+        }
+    }
+
+    // Modals
+    function openProgDetailsModal(code, name, topic, desc, time) {
+        document.getElementById('modalProgCode').value = code;
+        document.getElementById('modalProgName').innerText = name + ' (' + code + ')';
+        document.getElementById('modalProgTopic').value = topic !== 'None' ? topic : '';
+        document.getElementById('modalProgDesc').value = desc !== 'None' ? desc : '';
+        document.getElementById('modalProgTime').value = time !== 'None' ? time : '';
+        document.getElementById('progDetailsModal').classList.remove('hidden');
+    }
+    function closeProgDetailsModal() { document.getElementById('progDetailsModal').classList.add('hidden'); }
+
+    // Helpers
+    function handlePermanentDelete(formElement, itemCode) {
+        if (confirm('⚠️ PERMANENT ACTION: Delete Program ' + itemCode + ' and all related data?')) {
+            formElement.closest('tr').style.opacity = '0.5'; return true;
+        }
+        return false;
+    }
+
+    function printSection(id, t) {
+        const c = document.getElementById(id).innerHTML;
+        const w = window.open('', '', 'height=800,width=1000');
+        w.document.write('<html><head><title>'+t+'</title><script src="https://cdn.tailwindcss.com"><\/script><style>.hide-on-print{display:none !important;}</style></head><body class="p-8 bg-white text-black"><h1 class="text-2xl font-black mb-6 border-b pb-2">'+t+'</h1>'+c+'</body></html>');
+        w.document.close();
+        setTimeout(() => w.print(), 500);
+    }
+</script>
+
+{% endblock %}

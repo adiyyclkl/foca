@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grand Reveal | {{ event_info.name | default('Fest') }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body { background: radial-gradient(circle at center, #171131 0%, #020617 100%); overflow: hidden; color: white; font-family: 'Inter', sans-serif; }
+        .glow-text { text-shadow: 0 0 25px rgba(250,204,21,0.6); }
+        .glow-silver { text-shadow: 0 0 20px rgba(148,163,184,0.5); }
+        .glow-bronze { text-shadow: 0 0 20px rgba(217,119,6,0.5); }
+        .podium-box { box-shadow: 0 -10px 40px rgba(0,0,0,0.6) inset, 0 0 20px rgba(255,255,255,0.05); }
+        .particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; background-image: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px); background-size: 50px 50px; opacity: 0.3; animation: drift 60s linear infinite; }
+        @keyframes drift { from { transform: translateY(0); } to { transform: translateY(-500px); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center relative">
+    
+    <div class="particles"></div>
+
+    <audio id="audio-drumroll" src="{{ url_for('static', filename='audio/drumroll.mp3') }}" preload="auto"></audio>
+    <audio id="audio-applause" src="{{ url_for('static', filename='audio/applause.mp3') }}" preload="auto"></audio>
+
+    <div id="header-area" class="absolute top-12 left-0 w-full text-center z-10">
+        <h1 class="text-5xl md:text-7xl font-black uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 glow-text mb-3 transform transition-transform">
+            {{ event_info.name | default('IgniteFest') }} {{ event_info.year | default('') }}
+        </h1>
+        <p class="text-xl md:text-2xl text-indigo-300 font-bold tracking-widest uppercase opacity-80">Overall Championship Results</p>
+    </div>
+
+    <button id="start-btn" onclick="startReveal()" class="absolute z-50 px-12 py-5 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-full font-black text-2xl tracking-widest hover:scale-110 hover:shadow-[0_0_60px_rgba(79,70,229,0.8)] transition-all shadow-[0_0_30px_rgba(79,70,229,0.5)] border-2 border-indigo-400/50">
+        REVEAL RESULTS 🏆
+    </button>
+
+    <div id="podium-container" class="flex items-end justify-center gap-4 md:gap-12 h-[60vh] w-full max-w-6xl absolute bottom-10 opacity-0 px-4 z-20">
+        
+        {% if podium|length >= 3 %}
+        <div id="rank-3" class="flex flex-col items-center translate-y-[120%] w-1/3 max-w-[220px]">
+            <div class="team-info opacity-0 flex flex-col items-center mb-5 text-center">
+                <span class="text-5xl mb-2 drop-shadow-lg">🥉</span>
+                <h2 class="text-2xl md:text-3xl font-black text-orange-400 uppercase truncate w-full glow-bronze">{{ podium[2].name }}</h2>
+                <p class="text-xl md:text-2xl font-black text-white mt-1 bg-black/40 px-4 py-1 rounded-full border border-orange-500/30" id="score-3" data-score="{{ podium[2].score }}">0 Pts</p>
+            </div>
+            <div class="podium-box w-full h-[180px] md:h-[220px] bg-gradient-to-t from-orange-950 to-orange-700 rounded-t-2xl flex items-end justify-center pb-4 border-t-4 border-orange-400 relative">
+                <span class="text-6xl font-black text-orange-950/40">3</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if podium|length >= 1 %}
+        <div id="rank-1" class="flex flex-col items-center translate-y-[120%] w-1/3 max-w-[280px] z-30">
+            <div class="team-info opacity-0 flex flex-col items-center mb-8 text-center transform scale-125">
+                <span class="text-7xl mb-2 drop-shadow-[0_0_20px_rgba(250,204,21,0.8)]">👑</span>
+                <h2 class="text-4xl md:text-5xl font-black text-yellow-300 uppercase truncate w-full glow-text">{{ podium[0].name }}</h2>
+                <p class="text-2xl md:text-3xl font-black text-white mt-2 bg-black/50 px-6 py-1.5 rounded-full border border-yellow-500/50" id="score-1" data-score="{{ podium[0].score }}">0 Pts</p>
+            </div>
+            <div class="podium-box w-full h-[280px] md:h-[380px] bg-gradient-to-t from-yellow-950 via-yellow-700 to-yellow-500 rounded-t-2xl flex items-end justify-center pb-6 border-t-[6px] border-yellow-300 relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-b from-white/20 to-transparent"></div>
+                <div class="absolute top-0 w-full h-full bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmIiBmaWxsLW9wYWNpdHk9IjAuMDUiLz4KPC9zdmc+')] opacity-30"></div>
+                <span class="text-8xl font-black text-yellow-950/40 drop-shadow-md">1</span>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if podium|length >= 2 %}
+        <div id="rank-2" class="flex flex-col items-center translate-y-[120%] w-1/3 max-w-[220px]">
+            <div class="team-info opacity-0 flex flex-col items-center mb-5 text-center">
+                <span class="text-5xl mb-2 drop-shadow-lg">🥈</span>
+                <h2 class="text-2xl md:text-3xl font-black text-slate-300 uppercase truncate w-full glow-silver">{{ podium[1].name }}</h2>
+                <p class="text-xl md:text-2xl font-black text-white mt-1 bg-black/40 px-4 py-1 rounded-full border border-slate-400/30" id="score-2" data-score="{{ podium[1].score }}">0 Pts</p>
+            </div>
+            <div class="podium-box w-full h-[220px] md:h-[280px] bg-gradient-to-t from-slate-900 to-slate-600 rounded-t-2xl flex items-end justify-center pb-4 border-t-4 border-slate-300 relative">
+                <span class="text-6xl font-black text-slate-900/40">2</span>
+            </div>
+        </div>
+        {% endif %}
+
+    </div>
+
+    <script>
+        // Confetti Functions with Custom Colors
+        function fireConfetti(durationInSeconds, colors) {
+            var duration = durationInSeconds * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 40, spread: 360, ticks: 100, zIndex: 100, colors: colors };
+
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) { return clearInterval(interval); }
+                var particleCount = 60 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function popConfetti(colors, yPos) {
+            confetti({ particleCount: 150, spread: 80, origin: { y: yPos }, colors: colors, startVelocity: 30 });
+        }
+
+        // Score Counter Animation
+        function animateScore(elementId) {
+            const el = document.getElementById(elementId);
+            if(!el) return;
+            const targetScore = parseInt(el.getAttribute('data-score'));
+            const obj = { val: 0 };
+            
+            gsap.to(obj, {
+                val: targetScore, 
+                duration: 2, 
+                ease: "power2.out",
+                onUpdate: () => {
+                    el.innerText = Math.round(obj.val) + " Pts";
+                }
+            });
+        }
+
+        function startReveal() {
+            // Audio elements
+            const drumroll = document.getElementById('audio-drumroll');
+            const applause = document.getElementById('audio-applause');
+
+            // Hide the start button
+            gsap.to("#start-btn", { opacity: 0, scale: 0, duration: 0.5, onComplete: () => document.getElementById("start-btn").style.display = "none" });
+            
+            // Show main container
+            gsap.to("#podium-container", { opacity: 1, duration: 0.5 });
+
+            // Create Master Timeline
+            const tl = gsap.timeline({ delay: 0.5 });
+
+            // Play Drumroll
+            if(drumroll) drumroll.play().catch(e => console.log("Audio play blocked by browser"));
+
+            // --- 1. Reveal 3rd Place ---
+            if(document.getElementById('rank-3')) {
+                tl.to("#rank-3", { y: 0, duration: 1.5, ease: "elastic.out(1, 0.6)" })
+                  .to("#rank-3 .team-info", { opacity: 1, y: -20, duration: 0.5 }, "-=0.8")
+                  .call(() => {
+                      popConfetti(['#cd7f32', '#ea580c', '#ffffff'], 0.7); // Bronze colors
+                      animateScore('score-3');
+                  });
+            }
+
+            // --- 2. Reveal 2nd Place ---
+            if(document.getElementById('rank-2')) {
+                tl.to("#rank-2", { y: 0, duration: 1.5, ease: "elastic.out(1, 0.6)" }, "+=1.5")
+                  .to("#rank-2 .team-info", { opacity: 1, y: -20, duration: 0.5 }, "-=0.8")
+                  .call(() => {
+                      popConfetti(['#94a3b8', '#cbd5e1', '#ffffff'], 0.6); // Silver colors
+                      animateScore('score-2');
+                  });
+            }
+
+            // --- 3. Reveal 1st Place (The Grand Finale) ---
+            if(document.getElementById('rank-1')) {
+                tl.to("#rank-1", { y: 0, duration: 2.5, ease: "elastic.out(1, 0.4)" }, "+=2")
+                  .to("#rank-1 .team-info", { opacity: 1, y: -30, duration: 0.5 }, "-=1.5")
+                  .call(() => {
+                      // Stop drumroll, play applause
+                      if(drumroll) { drumroll.pause(); drumroll.currentTime = 0; }
+                      if(applause) applause.play().catch(e=>console.log(e));
+                      
+                      // Massive Gold Confetti
+                      fireConfetti(6, ['#facc15', '#eab308', '#fef08a', '#ffffff']);
+                      animateScore('score-1');
+                  }, null, "-=1")
+                  .to("#header-area", { scale: 1.05, y: 10, duration: 1, ease: "power2.out" }, "-=1.5");
+            }
+        }
+    </script>
+</body>
+</html>

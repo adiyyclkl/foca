@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Judge Score Sheets</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --border-color: #000; /* Pure black for crisp printing */
+            --header-bg: #f3f4f6;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #e5e7eb; /* Grey background for screen view */
+            color: #000;
+        }
+
+        /* SCREEN ONLY BUTTON */
+        .print-btn {
+            position: fixed; bottom: 30px; right: 30px;
+            background: #2563eb; color: white;
+            padding: 15px 30px; font-size: 16px; font-weight: 800;
+            border: none; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.4);
+            transition: transform 0.2s, background 0.2s;
+            z-index: 1000;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .print-btn:hover { background: #1d4ed8; transform: translateY(-2px); }
+
+        /* GRID LAYOUT (2x2) */
+        .page-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15mm; /* Space between sheets */
+            max-width: 210mm; /* A4 width */
+            margin: 0 auto;
+            background: white;
+            padding: 10mm; /* Screen padding simulation */
+        }
+
+        /* SHEET CARD STYLE */
+        .sheet-box {
+            border: 2px solid var(--border-color);
+            background: white;
+            display: flex;
+            flex-direction: column;
+            height: auto;
+            min-height: 130mm; /* Ensures roughly half A4 height */
+            box-sizing: border-box;
+        }
+
+        /* HEADER SECTION */
+        .fest-title {
+            background: var(--border-color);
+            color: white;
+            text-align: center;
+            font-weight: 900;
+            font-size: 14px;
+            padding: 6px 0;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .judge-line {
+            padding: 8px 12px;
+            border-bottom: 2px solid var(--border-color);
+            font-size: 12px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .program-info {
+            display: flex;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .p-code {
+            width: 20%;
+            display: flex; align-items: center; justify-content: center;
+            background: var(--border-color); color: white;
+            font-size: 18px; font-weight: 900;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+
+        .p-details {
+            width: 80%;
+            padding: 8px;
+            font-size: 11px;
+        }
+        .p-name { font-size: 14px; font-weight: 800; text-transform: uppercase; margin-bottom: 2px; }
+        .p-meta { display: flex; gap: 15px; font-weight: 600; color: #444; }
+
+        /* TABLE STYLE */
+        table { width: 100%; border-collapse: collapse; font-size: 11px; flex-grow: 1; }
+
+        th {
+            background-color: var(--header-bg) !important;
+            border-bottom: 2px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            padding: 6px;
+            text-transform: uppercase;
+            font-weight: 800;
+            font-size: 10px;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+
+        td {
+            border-bottom: 1px solid #ccc;
+            border-right: 1px solid var(--border-color);
+            padding: 6px;
+            vertical-align: middle;
+            height: 25px; /* Height for writing */
+        }
+        td:last-child, th:last-child { border-right: none; }
+
+        /* COLUMNS */
+        .col-no { width: 8%; text-align: center; font-weight: bold; }
+        .col-id { width: 35%; font-weight: 600; font-family: monospace; font-size: 12px; padding-left: 10px; }
+        .col-letter { width: 15%; text-align: center; } /* New Column */
+        .col-score { width: 42%; }
+
+        /* FOOTER */
+        .sheet-footer {
+            margin-top: auto; /* Push to bottom */
+            border-top: 2px solid var(--border-color);
+            padding: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        /* PRINT MEDIA QUERY */
+        @media print {
+            @page { size: A4 portrait; margin: 5mm; }
+            body { background: white; padding: 0; }
+            .print-btn { display: none; }
+            .page-grid {
+                padding: 0; margin: 0; width: 100%; max-width: none; gap: 10mm;
+            }
+            .page-break { page-break-after: always; display: block; height: 0; }
+            /* Ensure borders print */
+            .sheet-box, th, td, .fest-title, .program-info { border-color: #000 !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="print-btn" onclick="window.print()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
+        PRINT SHEETS
+    </button>
+
+    <div class="page-grid">
+        {% for sheet in sheets %}
+        <div class="sheet-box">
+
+            <div class="fest-title">IGNITE FESTIA 2025</div>
+
+            <div class="program-info">
+                <div class="p-code">{{ sheet.info.code }}</div>
+                <div class="p-details">
+                    <div class="p-name">{{ sheet.info.name }}</div>
+                    <div class="p-meta">
+                        <span>📅 {{ sheet.info.date }}</span>
+                        <span>⏰ {{ sheet.info.time }}</span>
+                        <span>📍 {{ sheet.info.stage }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="judge-line">
+                <span>Judge Name: _______________________</span>
+                <span>Sign: __________</span>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th class="col-no">No</th>
+                        <th class="col-id">Participant / Team</th>
+                        <th class="col-letter">Code Letter</th>
+                        <th class="col-score">Score / Remarks</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if sheet.rows %}
+                        {% for row in sheet.rows %}
+                        <tr>
+                            <td class="col-no">{{ row.no }}</td>
+                            <td class="col-id">{{ row.code }}</td>
+                            <td class="col-letter font-bold text-lg">{{ row.letter }}</td>
+                            <td class="col-score"></td>
+                        </tr>
+                        {% endfor %}
+
+                        {% if sheet.rows|length < 6 %}
+                            {% for i in range(6 - sheet.rows|length) %}
+                            <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
+                            {% endfor %}
+                        {% endif %}
+                    {% else %}
+                        <tr><td colspan="4" style="padding:20px; text-align:center; color:#999; font-style:italic;">No Participants</td></tr>
+                        {% for i in range(5) %}
+                        <tr><td>&nbsp;</td><td></td><td></td><td></td></tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+
+            <div class="sheet-footer">
+                <div>MAX SCORE: 10</div>
+                <div>OFFICIAL SCORE SHEET</div>
+            </div>
+        </div>
+
+        {% if loop.index % 4 == 0 %}
+            </div><div class="page-break"></div><div class="page-grid">
+        {% endif %}
+
+        {% endfor %}
+    </div>
+
+</body>
+</html>

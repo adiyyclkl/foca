@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    /* സ്ക്രോൾ ബാർ മറയ്ക്കാൻ */
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+
+<div class="max-w-7xl mx-auto px-2 md:px-4 pb-12">
+
+    <!-- Header Section -->
+    <div class="text-center mb-8 md:mb-12 animate-fade-in-up">
+        <h1 class="text-3xl md:text-5xl font-black text-slate-800 dark:text-white mb-2 tracking-tight">
+            Results Hub
+        </h1>
+        <p class="text-xs md:text-base text-slate-500 dark:text-slate-400 font-medium">Official Leaderboard & Winners</p>
+    </div>
+
+    <!-- 1. TEAM SCORES (3 IN A ROW - Mobile & Desktop) -->
+    <!-- മൊബൈലിൽ 3 എണ്ണം മാത്രം സ്ക്രീനിൽ നിൽക്കുന്ന രീതിയിൽ (w-[30%] പോലെ) -->
+    <div class="flex justify-center gap-2 md:gap-8 mb-12 md:mb-16">
+        
+        {% for team, score in scores.items()|sort(attribute=1, reverse=True) %}
+            {% if loop.index <= 3 %} <!-- ആദ്യത്തെ 3 ടീമുകളെ മാത്രം ഇവിടെ കാണിക്കുന്നു -->
+            <div class="relative group flex-1 max-w-[120px] md:max-w-xs">
+                
+                <!-- Background Glow -->
+                <div class="absolute inset-0 bg-gradient-to-r
+                    {% if loop.index == 1 %}from-yellow-400 to-amber-600 blur-md md:blur-xl opacity-50{% endif %}
+                    {% if loop.index == 2 %}from-slate-300 to-slate-500 blur-md md:blur-xl opacity-40{% endif %}
+                    {% if loop.index == 3 %}from-orange-700 to-amber-900 blur-md md:blur-xl opacity-40{% endif %}
+                    rounded-2xl md:rounded-3xl transition duration-500 group-hover:opacity-70"></div>
+
+                <!-- Card Inner -->
+                <div class="relative bg-white dark:bg-slate-800 rounded-2xl md:rounded-3xl p-3 md:p-8 border border-slate-100 dark:border-slate-700 shadow-xl text-center transform hover:-translate-y-1 transition duration-300 h-full flex flex-col justify-center">
+                    
+                    <!-- Rank Badge -->
+                    <div class="absolute -top-2 -right-2 md:-top-4 md:-right-4 w-6 h-6 md:w-12 md:h-12 rounded-full flex items-center justify-center font-black shadow-lg border-2 border-white dark:border-slate-800 z-10
+                        {% if loop.index == 1 %}bg-gradient-to-br from-yellow-300 to-amber-500 text-yellow-900{% endif %}
+                        {% if loop.index == 2 %}bg-gradient-to-br from-slate-200 to-slate-400 text-slate-800{% endif %}
+                        {% if loop.index == 3 %}bg-gradient-to-br from-orange-400 to-orange-600 text-orange-900{% endif %}">
+                        <span class="text-[10px] md:text-base">#{{ loop.index }}</span>
+                    </div>
+
+                    <h3 class="text-[10px] md:text-xl font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 mb-1 truncate">
+                        {% if team_names and team in team_names %}{{ team_names[team] }}{% else %}Team {{ team }}{% endif %}
+                    </h3>
+                    
+                    <p class="text-[8px] md:text-sm font-bold text-slate-400 uppercase tracking-widest mb-1 md:mb-4">Points</p>
+                    
+                    <div class="text-2xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-br from-slate-800 to-slate-500 dark:from-white dark:to-slate-400 leading-none">
+                        {{ score }}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+
+    <!-- 2. EVENT WINNERS (4 IN A ROW ON DESKTOP, SCROLLABLE ON MOBILE) -->
+    <div class="space-y-6 md:space-y-8 border-t border-slate-200 dark:border-slate-800 pt-8">
+        <h2 class="text-xl md:text-2xl font-bold text-slate-800 dark:text-white text-center md:text-left mb-6">
+            Event Winners
+        </h2>
+
+        {% if results_by_program %}
+            
+            <!-- lg:grid-cols-4 = 4 items in a row on Desktop -->
+            <!-- flex overflow-x-auto on mobile = swipe to see 4 items -->
+            <div class="flex lg:grid lg:grid-cols-4 gap-4 overflow-x-auto hide-scrollbar snap-x snap-mandatory pb-4">
+                
+                {% for p_code, data in results_by_program.items() %}
+                <!-- Card width adjusted for mobile swipe -->
+                <div class="flex-none w-[85%] sm:w-[45%] lg:w-auto snap-center bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden hover:shadow-md transition-shadow flex flex-col">
+                    
+                    <!-- Card Header -->
+                    <div class="px-4 py-3 bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-700 flex justify-between items-start">
+                        <div class="pr-2">
+                            <span class="text-[9px] font-bold text-indigo-500 dark:text-indigo-400 uppercase tracking-wide bg-indigo-50 dark:bg-indigo-900/20 px-2 py-0.5 rounded">{{ p_code }}</span>
+                            <h3 class="font-bold text-slate-800 dark:text-white text-sm mt-1 leading-tight">{{ data.name }}</h3>
+                        </div>
+                        <span class="text-[9px] font-bold text-slate-400 uppercase bg-slate-100 dark:bg-slate-700 px-2 py-0.5 rounded flex-shrink-0">{{ data.category }}</span>
+                    </div>
+
+                    <!-- Winners List -->
+                    <div class="divide-y divide-slate-50 dark:divide-slate-700/50 flex-grow">
+                        {% for entry in data.entries %}
+                        <div class="flex items-center p-3 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
+                            
+                            <!-- Medal -->
+                            <div class="w-8 flex-shrink-0 text-center">
+                                {% if entry.rank == 1 %}<span class="text-lg">🥇</span>
+                                {% elif entry.rank == 2 %}<span class="text-lg">🥈</span>
+                                {% elif entry.rank == 3 %}<span class="text-lg">🥉</span>
+                                {% else %}<span class="text-xs font-bold text-slate-400">#{{ entry.rank }}</span>{% endif %}
+                            </div>
+
+                            <!-- Name -->
+                            <div class="flex-grow pl-2 overflow-hidden">
+                                <div class="font-bold text-xs text-slate-800 dark:text-slate-200 truncate">{{ entry.student_name }}</div>
+                                <div class="text-[9px] text-slate-500 dark:text-slate-400 font-mono truncate">
+                                    {{ entry.member_code }} • <span class="font-bold text-slate-700 dark:text-slate-300">{{ entry.grade }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Team Tag -->
+                            <div class="ml-2 flex-shrink-0">
+                                <span class="px-2 py-0.5 rounded text-[8px] font-bold text-white
+                                    {% if entry.team == 'A' %} bg-red-500
+                                    {% elif entry.team == 'B' %} bg-blue-500
+                                    {% elif entry.team == 'C' %} bg-green-500
+                                    {% elif entry.team == 'D' %} bg-amber-500
+                                    {% else %} bg-slate-400 {% endif %}">
+                                    {{ team_names[entry.team] if team_names else entry.team }}
+                                </span>
+                            </div>
+
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+        {% else %}
+            <div class="text-center py-16 bg-slate-50 dark:bg-slate-800/50 rounded-3xl border border-dashed border-slate-300 dark:border-slate-700 mx-2 md:mx-0">
+                <div class="text-5xl mb-3 opacity-50">🏆</div>
+                <h3 class="text-lg font-bold text-slate-700 dark:text-slate-300">No Results Published Yet</h3>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+<style>
+    .animate-fade-in-up { animation: fadeInUp 0.6s ease-out forwards; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+
+{% endblock %}

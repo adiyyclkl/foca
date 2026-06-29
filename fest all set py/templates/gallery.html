@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Event Gallery{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    
+    <div class="text-center mb-10">
+        <h1 class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-purple-600 mb-2">
+            📸 Event Gallery
+        </h1>
+        <p class="text-gray-500 font-medium">Capturing the best moments of Ignite Fest 2025.</p>
+    </div>
+
+    <div class="columns-1 md:columns-3 lg:columns-4 gap-4 space-y-4">
+        {% if images %}
+            {% for img in images %}
+            <div class="break-inside-avoid rounded-xl overflow-hidden shadow-lg border border-gray-100 group relative bg-black">
+                
+                <img src="{{ url_for('static', filename=img.url) }}" alt="Event Photo" class="w-full h-auto transform transition duration-500 group-hover:scale-105 opacity-90 group-hover:opacity-100">
+                
+                <div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black/80 to-transparent p-4 flex justify-between items-end">
+                    
+                    <button onclick="toggleLike(this, '{{ img.filename }}')" class="flex items-center gap-1.5 text-white hover:text-pink-400 transition group/btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 heart-icon {{ 'text-pink-500 fill-current' if img.liked_by_user else 'stroke-current fill-none' }}" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                        <span class="text-xs font-bold like-count">{{ img.likes }}</span>
+                    </button>
+
+                    <a href="{{ url_for('static', filename=img.url) }}" download class="bg-white/20 hover:bg-white/40 text-white p-2 rounded-full backdrop-blur-sm transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-span-full text-center py-20 text-gray-400">
+                <p>No photos uploaded yet.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="mt-12 text-center">
+        <a href="{{ url_for('index') }}" class="inline-flex items-center gap-2 bg-gray-900 text-white px-6 py-3 rounded-full font-bold shadow-lg hover:bg-black transition">
+            ← Back to Home
+        </a>
+    </div>
+
+</div>
+
+<script>
+async function toggleLike(btn, filename) {
+    const icon = btn.querySelector('.heart-icon');
+    const countSpan = btn.querySelector('.like-count');
+    
+    // Optimistic UI Update (Immediate feedback)
+    const isLiked = icon.classList.contains('text-pink-500');
+    if (isLiked) {
+        icon.classList.remove('text-pink-500', 'fill-current');
+        icon.classList.add('stroke-current', 'fill-none');
+        countSpan.innerText = parseInt(countSpan.innerText) - 1;
+    } else {
+        icon.classList.add('text-pink-500', 'fill-current');
+        icon.classList.remove('stroke-current', 'fill-none');
+        countSpan.innerText = parseInt(countSpan.innerText) + 1;
+    }
+
+    // Backend Request
+    try {
+        const response = await fetch('/toggle_like', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ image_name: filename })
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'success') {
+            // Sync with actual server count to be sure
+            countSpan.innerText = data.count;
+        } else if (data.status === 'error' && data.message === 'Login required') {
+            alert("Please login to like photos!");
+            // Revert changes
+            window.location.href = "{{ url_for('login') }}";
+        }
+    } catch (error) {
+        console.error('Error:', error);
+    }
+}
+</script>
+{% endblock %}

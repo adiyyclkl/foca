@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    .scan-line {
+        position: absolute;
+        width: 100%;
+        height: 2px;
+        background: #10b981;
+        box-shadow: 0 0 4px #10b981;
+        animation: scan 2.5s linear infinite;
+        z-index: 20;
+    }
+    .dark .scan-line { background: #34d399; box-shadow: 0 0 10px #34d399; }
+
+    @keyframes scan {
+        0% { top: 0%; opacity: 0; }
+        10% { opacity: 1; }
+        90% { opacity: 1; }
+        100% { top: 100%; opacity: 0; }
+    }
+
+    .scanner-corner {
+        position: absolute;
+        width: 40px;
+        height: 40px;
+        border-color: #3b82f6;
+        z-index: 10;
+        opacity: 0.7;
+        transition: all 0.3s ease;
+    }
+    .dark .scanner-corner { border-color: #60a5fa; }
+
+    .top-left { top: 20px; left: 20px; border-top: 4px solid; border-left: 4px solid; border-radius: 12px 0 0 0; }
+    .top-right { top: 20px; right: 20px; border-top: 4px solid; border-right: 4px solid; border-radius: 0 12px 0 0; }
+    .bottom-left { bottom: 20px; left: 20px; border-bottom: 4px solid; border-left: 4px solid; border-radius: 0 0 0 12px; }
+    .bottom-right { bottom: 20px; right: 20px; border-bottom: 4px solid; border-right: 4px solid; border-radius: 0 0 12px 0; }
+
+</style>
+
+<div class="max-w-md mx-auto pb-24">
+
+    <div class="mb-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <button onclick="history.back()" class="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                </button>
+                <h1 class="text-xl font-bold text-slate-800 dark:text-white">Scanner Console</h1>
+            </div>
+            <div class="flex items-center gap-2 px-3 py-1 bg-green-50 dark:bg-green-900/20 border border-green-100 dark:border-green-800 rounded-full">
+                <span class="relative flex h-2 w-2">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                </span>
+                <span class="text-xs font-bold text-green-700 dark:text-green-400">Live</span>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-800 p-1 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 flex gap-2">
+            <select id="programSelect" onchange="loadParticipants(this.value)" class="flex-1 p-3 bg-transparent font-bold text-sm text-slate-700 dark:text-white outline-none cursor-pointer">
+                <option value="" disabled selected>Select Event Program...</option>
+                {% for p in programs %}
+                <option value="{{ p.code }}">{{ p.code }} - {{ p.name }}</option>
+                {% endfor %}
+            </select>
+            <button onclick="clearCodes()" class="p-3 bg-red-50 dark:bg-red-900/20 text-red-500 hover:bg-red-100 dark:hover:bg-red-900/40 rounded-xl transition-colors" title="Reset All">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="relative w-full aspect-square max-w-sm mx-auto mb-8">
+        <div class="absolute inset-0 bg-slate-900 rounded-[2rem] shadow-2xl overflow-hidden border-8 border-slate-50 dark:border-slate-800">
+            <div id="reader" class="w-full h-full object-cover"></div>
+            <div class="absolute inset-0 pointer-events-none z-10">
+                <div class="scan-line"></div>
+                <div class="scanner-corner top-left"></div>
+                <div class="scanner-corner top-right"></div>
+                <div class="scanner-corner bottom-left"></div>
+                <div class="scanner-corner bottom-right"></div>
+                <div class="absolute inset-0 bg-[radial-gradient(circle,transparent_50%,rgba(0,0,0,0.6)_100%)]"></div>
+            </div>
+            <div class="absolute bottom-6 left-0 right-0 text-center z-20">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 bg-black/60 backdrop-blur-md rounded-full border border-white/10 shadow-lg">
+                    <svg class="h-4 w-4 text-emerald-400 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                    <span class="text-white/90 text-xs font-bold tracking-wide">Scanning Active</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/50 flex justify-between items-center">
+            <div>
+                <h3 class="font-bold text-slate-800 dark:text-white text-sm">Assigned Participants</h3>
+                <p class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">Real-time updates</p>
+            </div>
+            <div class="h-6 px-2 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-300 rounded text-[10px] font-bold flex items-center">
+                AUTO-SYNC
+            </div>
+        </div>
+        <div class="max-h-72 overflow-y-auto custom-scrollbar bg-white dark:bg-slate-800 p-2 space-y-1" id="participants-body">
+            <div class="p-8 text-center">
+                <p class="text-slate-400 dark:text-slate-500 text-xs font-semibold italic">Select an event above to view data.</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="result-card" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/80 backdrop-blur-sm transition-opacity" onclick="closeResult()"></div>
+        <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-2xl w-full max-w-sm relative z-10 overflow-hidden transform transition-all scale-100 border border-slate-200 dark:border-slate-700 animate-scale-up">
+
+            <div class="h-24 bg-gradient-to-br from-indigo-500 to-purple-600 relative">
+                <button onclick="closeResult()" class="absolute top-4 right-4 bg-black/20 hover:bg-black/40 text-white rounded-full p-2 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+
+            <div class="px-8 pb-8 -mt-12 text-center">
+                <div class="relative inline-block mb-4">
+                    <div class="w-24 h-24 bg-white dark:bg-slate-800 rounded-2xl flex items-center justify-center shadow-xl border-4 border-indigo-500 relative z-10">
+                        <span id="assigned-code" class="text-6xl font-black text-slate-800 dark:text-white">?</span>
+                    </div>
+                    <div class="absolute inset-0 bg-indigo-500 blur-xl opacity-50 -z-10"></div>
+                </div>
+
+                <div id="status-badge" class="mb-4 inline-flex px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-green-100 text-green-700 border border-green-200">
+                    Success
+                </div>
+
+                <h2 id="res-name" class="text-2xl font-bold text-slate-800 dark:text-white mb-1 leading-tight">Student Name</h2>
+                <p id="res-team" class="text-sm font-bold text-indigo-600 dark:text-indigo-400 mb-6">Team Name</p>
+
+                <div class="bg-slate-50 dark:bg-slate-800 p-4 rounded-xl border border-slate-100 dark:border-slate-700 mb-6">
+                    <div class="flex justify-between text-xs">
+                        <span class="text-slate-500 dark:text-slate-400 uppercase font-bold">ID Code</span>
+                        <span id="res-mem-code" class="font-mono font-bold text-slate-700 dark:text-slate-300">...</span>
+                    </div>
+                </div>
+
+                <button onclick="closeResult()" class="w-full py-3.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold rounded-xl shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+                    Scan Next
+                </button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+    let html5QrCode;
+    let isScanning = true;
+
+    // --- YOUR EXISTING FUNCTIONS STAY EXACTLY THE SAME ---
+    function loadParticipants(progCode) {
+        if (!progCode) return;
+        const container = document.getElementById('participants-body');
+
+        container.innerHTML = `
+            <div class="p-8 text-center animate-pulse">
+                <div class="h-2 bg-slate-200 dark:bg-slate-700 rounded w-1/2 mx-auto mb-2"></div>
+                <div class="h-2 bg-slate-200 dark:bg-slate-700 rounded w-3/4 mx-auto"></div>
+            </div>`;
+
+        fetch(`/api/get_program_participants/${progCode}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    container.innerHTML = '';
+                    if (data.participants.length === 0) {
+                        container.innerHTML = `<div class="p-8 text-center"><p class="text-slate-400 dark:text-slate-500 text-xs font-semibold italic">No entries yet.</p></div>`;
+                        return;
+                    }
+                    data.participants.forEach(p => {
+                        const chestStyle = p.code_letter
+                            ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 dark:shadow-none"
+                            : "bg-slate-100 dark:bg-slate-700 text-slate-400 dark:text-slate-500";
+                        const chestVal = p.code_letter || "-";
+
+                        container.innerHTML += `
+                            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-700/30 hover:bg-white dark:hover:bg-slate-700 border border-transparent hover:border-slate-200 dark:hover:border-slate-600 transition-all group">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-12 h-10 rounded-lg flex items-center justify-center font-black text-lg ${chestStyle}">
+                                        ${chestVal}
+                                    </div>
+                                    <div>
+                                        <p class="text-sm font-bold text-slate-800 dark:text-slate-200 leading-tight">${p.name}</p>
+                                        <p class="text-[10px] font-mono text-slate-400 dark:text-slate-500">${p.member_code}</p>
+                                    </div>
+                                </div>
+                                <div class="px-2 py-1 bg-white dark:bg-slate-800 rounded border border-slate-100 dark:border-slate-600 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase">
+                                    ${p.team || '-'}
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+            })
+            .catch(() => {
+                container.innerHTML = `<div class="p-4 text-center text-red-400 text-xs">Load Failed</div>`;
+            });
+    }
+
+    function onScanSuccess(decodedText) {
+        if(!isScanning) return;
+
+        const programCode = document.getElementById('programSelect').value;
+        if (!programCode) {
+            alert("⚠️ Please select an Event Program first!");
+            isScanning = false;
+            setTimeout(() => { isScanning = true; }, 1500);
+            return;
+        }
+
+        isScanning = false;
+        if (navigator.vibrate) navigator.vibrate(50);
+
+        fetch('/api/assign_code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ member_code: decodedText, program_code: programCode })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if(data.status === 'success') {
+                showResult(data);
+                loadParticipants(programCode);
+            } else {
+                alert("Error: " + data.message);
+                setTimeout(() => { isScanning = true; }, 1000);
+            }
+        })
+        .catch(() => {
+            alert("Network Error");
+            setTimeout(() => { isScanning = true; }, 1000);
+        });
+    }
+
+    function showResult(data) {
+        const modal = document.getElementById('result-card');
+        const badge = document.getElementById('status-badge');
+
+        document.getElementById('assigned-code').innerText = data.assigned_code;
+        document.getElementById('res-name').innerText = data.name;
+        document.getElementById('res-team').innerText = data.team;
+        document.getElementById('res-mem-code').innerText = data.member_code;
+
+        if (data.is_new) {
+            badge.innerText = "New Code";
+            badge.className = "mb-4 inline-flex px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-green-100 text-green-700 border border-green-200 dark:bg-green-900/50 dark:text-green-300 dark:border-green-800";
+        } else {
+            badge.innerText = "Already Assigned";
+            badge.className = "mb-4 inline-flex px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-blue-100 text-blue-700 border border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800";
+        }
+
+        modal.classList.remove('hidden');
+    }
+
+    function closeResult() {
+        document.getElementById('result-card').classList.add('hidden');
+        isScanning = true;
+    }
+
+    function clearCodes() {
+        const programCode = document.getElementById('programSelect').value;
+        if (!programCode) { alert("Select a program."); return; }
+        if (confirm(`Reset ALL chest numbers for ${programCode}?`)) {
+            fetch('/api/clear_program_codes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ program_code: programCode })
+            })
+            .then(res => res.json())
+            .then(data => {
+                loadParticipants(programCode);
+            });
+        }
+    }
+
+    // --- NEW CAMERA INITIALIZATION ---
+    document.addEventListener('DOMContentLoaded', () => {
+        // Use the core Html5Qrcode object instead of the Scanner UI
+        html5QrCode = new Html5Qrcode("reader");
+
+        const config = {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0
+        };
+
+        // Automatically start the back camera
+        html5QrCode.start(
+            { facingMode: "environment" },
+            config,
+            onScanSuccess
+        ).catch((err) => {
+            console.error("Camera start failed:", err);
+            document.getElementById('reader').innerHTML = `
+                <div class="flex items-center justify-center w-full h-full p-6 text-center">
+                    <p class="text-white text-sm font-bold">Camera access denied or unavailable.<br><br>Please grant browser permissions and reload the page.</p>
+                </div>
+            `;
+        });
+    });
+</script>
+{% endblock %}

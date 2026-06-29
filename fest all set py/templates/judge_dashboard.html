@@ -1,0 +1,334 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    /* Custom Scrollbar & Premium Animations */
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+    .glass-header {
+        background: rgba(248, 250, 252, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+    }
+    .dark .glass-header {
+        background: rgba(15, 23, 42, 0.85);
+    }
+
+    /* Input Focus Transitions */
+    .premium-input:focus-within {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.15);
+    }
+</style>
+
+<div class="max-w-6xl mx-auto space-y-10 animate-fade-in-down pb-12">
+
+    <div class="bg-white dark:bg-slate-800 p-8 sm:p-10 rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-700 relative overflow-hidden flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="absolute top-0 right-0 w-48 h-48 bg-purple-500/10 rounded-full blur-3xl -mt-10 -mr-10 pointer-events-none"></div>
+        
+        <div class="relative z-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-50 dark:bg-purple-900/30 border border-purple-100 dark:border-purple-800/50 text-purple-600 dark:text-purple-400 text-[10px] font-black uppercase tracking-widest mb-4">
+                <span class="w-2 h-2 rounded-full bg-purple-500 animate-pulse"></span>
+                Live Evaluation
+            </div>
+            <h1 class="text-4xl md:text-5xl font-black text-slate-800 dark:text-white tracking-tight mb-2">Judge Console</h1>
+            <p class="text-slate-500 dark:text-slate-400 font-medium text-sm md:text-base">Evaluate performances, calculate points, and submit official scores.</p>
+        </div>
+        
+        <div class="relative z-10 flex flex-col items-center bg-slate-50 dark:bg-slate-900/50 px-6 py-4 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-inner min-w-[160px]">
+            <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">Assigned Events</span>
+            <span class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-br from-indigo-500 to-purple-600">{{ programs|length }}</span>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flex flex-col gap-3">
+        {% for category, message in messages %}
+          <div class="px-6 py-4 rounded-2xl shadow-sm font-bold text-sm flex items-center gap-3 border
+              {% if category == 'error' %}bg-red-50 text-red-700 border-red-200 dark:bg-red-900/20 dark:text-red-400 dark:border-red-900/50
+              {% elif category == 'success' %}bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-900/50
+              {% else %}bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-900/50{% endif %}">
+            <span class="text-xl">{% if category == 'error' %}⚠️{% else %}✅{% endif %}</span>
+            {{ message }}
+          </div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="bg-white dark:bg-slate-800 rounded-[2.5rem] shadow-xl shadow-indigo-500/5 dark:shadow-none border border-slate-100 dark:border-slate-700 overflow-hidden relative">
+        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500"></div>
+
+        <div class="p-8 md:p-10">
+            <div class="flex items-center gap-4 mb-8 border-b border-slate-100 dark:border-slate-700 pb-6">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl shadow-inner">
+                    📝
+                </div>
+                <div>
+                    <h3 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Submit Scores</h3>
+                    <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">Grade multiple participants at once</p>
+                </div>
+            </div>
+
+            <form method="POST" class="space-y-8">
+                <div class="w-full md:w-1/2 premium-input transition-all duration-300">
+                    <label class="block text-[10px] font-black text-indigo-500 uppercase tracking-widest mb-2 ml-2">Select Event / Program</label>
+                    <div class="relative">
+                        <select name="program_code" id="progSelect" onchange="updateParticipants()" required
+                                class="w-full p-4 pl-5 pr-12 bg-slate-50 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-600 rounded-2xl font-black text-slate-800 dark:text-white text-lg focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-0 outline-none transition appearance-none cursor-pointer shadow-inner">
+                            <option value="" disabled selected>-- Choose Event --</option>
+                            {% for p in programs %}
+                            <option value="{{ p.code }}" data-type="{{ p.type }}">{{ p.code }} - {{ p.name }}</option>
+                            {% endfor %}
+                        </select>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-slate-400 absolute right-4 top-1/2 transform -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7" /></svg>
+                    </div>
+                    <input type="hidden" name="program_type" id="progType">
+                </div>
+
+                <div id="score_rows_container" class="space-y-5">
+                    
+                    <div class="score-row bg-slate-50 dark:bg-slate-900/50 p-6 sm:p-8 rounded-[2rem] border border-slate-200 dark:border-slate-700 shadow-sm relative group transition-all duration-300">
+                        
+                        <button type="button" onclick="removeScoreRow(this)" class="remove-row-btn absolute top-4 right-4 text-slate-400 hover:text-red-500 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/30 p-2 rounded-full hidden transition shadow-sm border border-slate-100 dark:border-slate-700" title="Remove Row">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12" /></svg>
+                        </button>
+
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+                            
+                            <div class="md:col-span-5 premium-input">
+                                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2 mb-2 block">Participant / Chest No</label>
+                                <select name="member_code[]" class="part-select w-full p-4 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 rounded-xl font-bold text-slate-700 dark:text-white focus:border-indigo-500 outline-none transition disabled:opacity-50 shadow-sm" required disabled>
+                                    <option value="" disabled selected>-- Select Event First --</option>
+                                </select>
+                            </div>
+                            
+                            <div class="md:col-span-2 premium-input">
+                                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2 mb-2 block text-center">Rank</label>
+                                <select name="rank[]" class="rank-select w-full p-4 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 rounded-xl font-black text-center focus:border-indigo-500 outline-none dark:text-white shadow-sm transition" onchange="calculateAutoScore(this)">
+                                    <option value="" selected>-</option>
+                                    <option value="1">1st</option>
+                                    <option value="2">2nd</option>
+                                    <option value="3">3rd</option>
+                                </select>
+                            </div>
+                            
+                            <div class="md:col-span-2 premium-input">
+                                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-2 mb-2 block text-center">Grade</label>
+                                <select name="grade[]" class="grade-select w-full p-4 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-600 rounded-xl font-black text-center focus:border-indigo-500 outline-none dark:text-white shadow-sm transition" onchange="calculateAutoScore(this)">
+                                    <option value="" selected>-</option>
+                                    <option value="A">A</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                </select>
+                            </div>
+                            
+                            <div class="md:col-span-3 premium-input">
+                                <label class="text-[10px] font-black text-indigo-500 dark:text-indigo-400 uppercase tracking-widest ml-2 mb-2 block text-center">Total Score</label>
+                                <input type="number" name="score[]" placeholder="0" class="score-input w-full p-4 bg-indigo-50 dark:bg-indigo-900/20 border-2 border-indigo-200 dark:border-indigo-700/50 rounded-xl font-black text-2xl text-indigo-700 dark:text-indigo-300 text-center focus:border-indigo-500 outline-none transition shadow-inner" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-slate-100 dark:border-slate-700">
+                    <button type="button" onclick="addScoreRow()" class="w-full sm:w-auto flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 px-6 py-4 rounded-2xl transition border border-slate-200 dark:border-slate-600 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" /></svg>
+                        Add Row
+                    </button>
+
+                    <button class="w-full sm:w-auto px-10 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white rounded-2xl font-black text-sm uppercase tracking-widest shadow-[0_8px_20px_rgba(16,185,129,0.3)] dark:shadow-none transition transform active:scale-95 flex items-center justify-center gap-3">
+                        Save All Scores
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" /></svg>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="space-y-8 mt-12">
+        <h3 class="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3 px-2">
+            <span class="text-3xl">📋</span> Evaluated Events
+        </h3>
+
+        {% for p_code, info in data.items() %}
+        <div class="bg-white dark:bg-slate-800 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden transition-colors duration-300">
+            
+            <div class="bg-slate-50 dark:bg-slate-900/50 px-6 sm:px-8 py-5 border-b border-slate-100 dark:border-slate-700 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="font-mono font-black text-indigo-600 dark:text-indigo-400 bg-indigo-100 dark:bg-indigo-900/40 px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800/50">{{ p_code }}</span>
+                    <span class="font-black text-lg text-slate-800 dark:text-slate-200">{{ info.name }}</span>
+                </div>
+                <span class="text-[10px] font-black px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 uppercase tracking-widest border border-slate-300 dark:border-slate-600 self-start sm:self-auto">{{ info.type }}</span>
+            </div>
+
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left min-w-[600px]">
+                    <thead class="glass-header text-slate-400 uppercase text-[10px] font-black tracking-widest border-b border-slate-100 dark:border-slate-700">
+                        <tr>
+                            <th class="p-5 w-16 text-center">#</th>
+                            <th class="p-5">Participant Details</th>
+                            <th class="p-5 text-center">Chest No</th>
+                            <th class="p-5 text-right">Awarded Score</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-50 dark:divide-slate-700/50">
+                        {% for part in info.participants %}
+                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition duration-150 group">
+                            <td class="p-5 text-center font-mono font-bold text-slate-400 dark:text-slate-500">{{ loop.index }}</td>
+                            
+                            <td class="p-5">
+                                {% if info.type == 'general' %}
+                                    <div class="font-black text-base text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">Team {{ part.team }}</div>
+                                    <div class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">{{ team_names[part.team] if team_names else '' }}</div>
+                                {% else %}
+                                    <div class="font-black text-base text-slate-800 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">{{ part.name }}</div>
+                                    <div class="inline-block mt-1.5 px-2 py-0.5 bg-slate-100 dark:bg-slate-700 rounded border border-slate-200 dark:border-slate-600 text-[10px] font-mono font-bold text-slate-500">Code: {{ part.code }}</div>
+                                {% endif %}
+                            </td>
+                            
+                            <td class="p-5 text-center">
+                                {% if part.code_letter %}
+                                    <div class="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 font-black text-xl w-12 h-12 flex items-center justify-center rounded-xl mx-auto border border-indigo-200 dark:border-indigo-700 shadow-sm group-hover:scale-110 transition transform">
+                                        {{ part.code_letter }}
+                                    </div>
+                                {% else %}
+                                    <span class="inline-flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                                        Pending
+                                    </span>
+                                {% endif %}
+                            </td>
+                            
+                            <td class="p-5 text-right">
+                                {% if part.score %}
+                                    <div class="inline-flex flex-col items-end justify-center bg-emerald-50 dark:bg-emerald-900/10 px-4 py-2 rounded-2xl border border-emerald-100 dark:border-emerald-800/50">
+                                        <span class="text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-none">{{ part.score.score }}</span>
+                                        {% if part.score.grade %}
+                                        <span class="text-[9px] font-black text-emerald-500 dark:text-emerald-500 uppercase tracking-widest mt-1">Grade {{ part.score.grade }}</span>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <span class="text-slate-300 dark:text-slate-600 font-black text-2xl">--</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="p-12 text-center text-slate-400 dark:text-slate-500 font-bold">
+                                <div class="text-4xl mb-3 opacity-50">📭</div>
+                                No participants scanned or registered yet.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+
+<script>
+    const data = {{ data | tojson | safe }};
+    const teamNames = {{ team_names | tojson | safe if team_names else '{}' }};
+    const scoringRulesMap = {{ scoring_rules | tojson | safe if scoring_rules else '{}' }};
+
+    function populateParticipants(selectEl) {
+        const progSelect = document.getElementById('progSelect');
+        const code = progSelect.value;
+        if (!code || !data[code]) return;
+        
+        const type = progSelect.options[progSelect.selectedIndex].dataset.type;
+        selectEl.innerHTML = '<option value="" disabled selected>-- Choose Participant --</option>';
+        selectEl.disabled = false;
+        
+        data[code].participants.forEach(p => {
+            const opt = document.createElement('option');
+            if (type === 'general') {
+                opt.value = p.team;
+                opt.text = `Team ${p.team} - ${teamNames[p.team] || p.team}`;
+            } else {
+                opt.value = p.code;
+                const label = p.code_letter ? `[ ${p.code_letter} ]` : p.code;
+                opt.text = `${label} - ${p.name}`;
+            }
+            selectEl.appendChild(opt);
+        });
+    }
+
+    function updateParticipants() {
+        const progSelect = document.getElementById('progSelect');
+        const type = progSelect.options[progSelect.selectedIndex].dataset.type;
+        document.getElementById('progType').value = type;
+
+        document.querySelectorAll('.part-select').forEach(select => {
+            populateParticipants(select);
+        });
+    }
+
+    function calculateAutoScore(element) {
+        const row = element.closest('.score-row');
+        const progSelect = document.getElementById('progSelect');
+        const progCode = progSelect.value;
+        if (!progCode) return;
+
+        const rank = row.querySelector('.rank-select').value;
+        const grade = row.querySelector('.grade-select').value;
+        const scoreInput = row.querySelector('.score-input');
+        
+        let type = progSelect.options[progSelect.selectedIndex].dataset.type;
+        let rules = scoringRulesMap[type];
+
+        if (!rules) return;
+
+        let total = 0;
+        if (rank && rules.rank[rank]) total += parseInt(rules.rank[rank]);
+        if (grade && rules.grade[grade]) total += parseInt(rules.grade[grade]);
+
+        if (rank || grade) {
+            scoreInput.value = total;
+            scoreInput.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-100', 'dark:bg-emerald-900/30', 'text-emerald-700', 'dark:text-emerald-400');
+            setTimeout(() => {
+                scoreInput.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-100', 'dark:bg-emerald-900/30', 'text-emerald-700', 'dark:text-emerald-400');
+            }, 600);
+        }
+    }
+
+    function addScoreRow() {
+        const container = document.getElementById('score_rows_container');
+        const rows = container.querySelectorAll('.score-row');
+        const newRow = rows[0].cloneNode(true);
+        
+        newRow.querySelector('.part-select').value = "";
+        newRow.querySelector('.rank-select').value = "";
+        newRow.querySelector('.grade-select').value = "";
+        newRow.querySelector('.score-input').value = "";
+        
+        // Add animation class for smooth entry
+        newRow.classList.add('animate-fade-in-up');
+        
+        container.appendChild(newRow);
+        updateRemoveButtons();
+    }
+
+    function removeScoreRow(btn) {
+        const row = btn.closest('.score-row');
+        row.remove();
+        updateRemoveButtons();
+    }
+
+    function updateRemoveButtons() {
+        const rows = document.querySelectorAll('.score-row');
+        if(rows.length <= 1) {
+            rows[0].querySelector('.remove-row-btn').classList.add('hidden');
+        } else {
+            rows.forEach(r => r.querySelector('.remove-row-btn').classList.remove('hidden'));
+        }
+    }
+</script>
+{% endblock %}
